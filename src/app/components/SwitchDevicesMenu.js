@@ -11,7 +11,7 @@ const { Menu, MenuItem, Fade, CircularProgress } = require('@material-ui/core');
 
 const AudioMenuItem = require('./SwitchDevicesMenu/AudioMenuItem')
 const VideoMenuItem = require('./SwitchDevicesMenu/VideoMenuItem')
-const { Queue } = require('../utils');
+const { Queue, stereoAudioConstraints } = require('../utils');
 
 const { usePreferences } = require('../PreferencesProvider');
 
@@ -181,6 +181,9 @@ const SwitchDevicesMenu = (props) => {
                                 exact: device.deviceId
                             }
                         };
+                        if (props.call.stereo) {
+                            constraints.audio = stereoAudioConstraints(constraints.audio);
+                        }
                         constraints.video = false;
                         const newConstraints = Object.assign({}, constraints);
                         promises.push(

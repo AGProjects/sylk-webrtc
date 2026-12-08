@@ -22,6 +22,7 @@ export interface AppPreferences {
     notificationsEnabled: boolean;
     notificationSound: boolean;
     replaceLeadingZero: string;
+    enableStereo: boolean;
 }
 
 export const defaultPreferences: AppPreferences = {
@@ -42,7 +43,8 @@ export const defaultPreferences: AppPreferences = {
 
     notificationsEnabled: true,
     notificationSound: true,
-    replaceLeadingZero: ''
+    replaceLeadingZero: '',
+    enableStereo: false
 };
 
 // Preferences live in the app's normal (global) storage module, namespaced

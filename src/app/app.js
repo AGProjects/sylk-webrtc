@@ -127,6 +127,7 @@ class Blink extends React.Component {
             unreadCallMessages: 0,
             storageLoadEmpty: false,
             domain: null,
+            callStereo: false,
             // Incoming "please share your screen" prompt. callId pins it
             // to the call it arrived on, so an answer can never be sent
             // on a different call the user has since started.
@@ -224,7 +225,9 @@ class Blink extends React.Component {
             'getConferenceState',
             'onAddressbookReady',
             'updateAddressbook',
-            'onConfigReady'
+            'onConfigReady',
+            'switchConferenceStereo',
+            'callStereoChanged'
         ].forEach((name) => {
             this[name] = this[name].bind(this);
         });
@@ -692,7 +695,11 @@ class Blink extends React.Component {
             case 'terminated':
                 this.audioPlayerOutbound.current.stop();
                 this.audioPlayerInbound.current.stop();
-                this.audioPlayerHangup.current.play();
+                const rejoin = this.rejoinConference;
+                this.rejoinConference = null;
+                if (!rejoin) {
+                    this.audioPlayerHangup.current.play();
+                }
 
                 let callSuccesfull = false;
                 let reason = data.reason;
@@ -721,7 +728,9 @@ class Blink extends React.Component {
                 } else {
                     reason = 'Connection failed';
                 }
-                this._notificationCenter.postSystemNotification('Call Terminated', { body: reason, timeout: callSuccesfull ? 5 : 10 });
+                if (!rejoin) {
+                    this._notificationCenter.postSystemNotification('Call Terminated', { body: reason, timeout: callSuccesfull ? 5 : 10 });
+                }
                 let resetTargetUri = callSuccesfull || config.useServerCallHistory;
                 if (this.state.mode === MODE_GUEST_CALL || this.state.mode === MODE_GUEST_CONFERENCE) {
                     if (callSuccesfull === false) {
@@ -748,7 +757,11 @@ class Blink extends React.Component {
                 this.audioManager.current.destroy();
                 this.setFocusEvents(false);
                 this.participantsToInvite = null;
-                this.router.current.navigate(this.entryPath);
+                if (rejoin) {
+                    this.startConference(rejoin.targetUri, rejoin.options);
+                } else {
+                    this.router.current.navigate(this.entryPath);
+                }
                 break;
             default:
                 break;
@@ -1120,7 +1133,14 @@ class Blink extends React.Component {
     getLocalMedia(mediaConstraints = { audio: true, video: true }, nextRoute = null) {    // eslint-disable-line space-infix-ops
         DEBUG('getLocalMedia(), mediaConstraints=%o', mediaConstraints);
         const constraints = Object.assign({}, mediaConstraints);
-
+        const preferences = this.preferencesRef.current?.getPreferences() || {};
+        const stereo = Boolean(constraints.stereo) && Boolean(preferences.enableStereo);
+        delete constraints.stereo;
+        delete constraints.stereo;
+        if (stereo && constraints.audio !== false) {
+            constraints.audio = utils.stereoAudioConstraints(constraints.audio);
+        }
+        this.setState({ callStereo: stereo });
         const isSafari = navigator.vendor && navigator.vendor.indexOf('Apple') > -1 &&
             navigator.userAgent &&
             navigator.userAgent.indexOf('CriOS') == -1 &&
@@ -1179,6 +1199,7 @@ class Blink extends React.Component {
                     const match = devices.find((device) => device.kind === 'audioinput' && device.deviceId === preferences.audioInputDeviceId);
                     if (match) {
                         constraints.audio = {
+                             ...(typeof constraints.audio === 'object' ? constraints.audio : {}),
                             deviceId: {
                                 exact: match.deviceId
                             }
@@ -1203,7 +1224,7 @@ class Blink extends React.Component {
             .catch((error) => {
                 DEBUG('Access failed, trying audio only: %o', error);
                 navigator.mediaDevices.getUserMedia({
-                    audio: true,
+                    audio: stereo ? constraints.audio : true,
                     video: false
                 })
                     .then((localStream) => {
@@ -1231,14 +1252,26 @@ class Blink extends React.Component {
             });
     }
 
+    contactStereo(targetUri) {
+        const preferences = this.preferencesRef.current?.getPreferences() || {};
+        return Boolean(preferences.enableStereo) && Boolean(this.addressbookRef.current?.wantsStereo(targetUri));
+    }
+
     startCall(targetUri, options) {
+        options = Object.assign({ audio: true, video: true }, options);
+        if (options.stereo === undefined) {
+            options.stereo = this.contactStereo(targetUri);
+        }
         this.setState({ targetUri: targetUri });
         this.addCallHistoryEntry(targetUri);
-        this.getLocalMedia(Object.assign({ audio: true, video: true }, options), '/call');
+        this.getLocalMedia(options, '/call');
     }
 
     startChatCall(targetUri, options) {
         options = Object.assign({ audio: true, video: true }, options);
+        if (options.stereo === undefined) {
+            options.stereo = this.contactStereo(targetUri);
+        }
         if (options.video) {
             this.showCall = false;
             this.startCall(targetUri, options)
@@ -1519,13 +1552,14 @@ class Blink extends React.Component {
             this.startConference(this.state.targetUri, {
                 mediaConstraints: { audio: true, video: this.resumeVideoCall },
                 roomMedia: this.state.roomMedia,
-                lowBandwidth: this.state.lowBandwidth
+                lowBandwidth: this.state.lowBandwidth,
+                stereo: this.state.callStereo
             });
         } else {
             if (this.router.current.getPath() == '/chat') {
-                this.startChatCall(this.state.targetUri, { audio: true, video: this.resumeVideoCall });
+                this.startChatCall(this.state.targetUri, { audio: true, video: this.resumeVideoCall, stereo: this.state.callStereo });
             } else {
-                this.startCall(this.state.targetUri, { audio: true, video: this.resumeVideoCall });
+                this.startCall(this.state.targetUri, { audio: true, video: this.resumeVideoCall, stereo: this.state.callStereo });
             }
             this.resumeVideoCall = true;
         }
@@ -1589,13 +1623,37 @@ class Blink extends React.Component {
     startConference(targetUri, extraOptions = {}) {
         const mediaConstraints = extraOptions.mediaConstraints || { audio: true, video: true };
         const roomMedia = extraOptions.roomMedia || { audio: true, video: true };
+        const stereo = extraOptions.stereo !== undefined
+            ? Boolean(extraOptions.stereo)
+            : this.contactStereo(targetUri.toLowerCase());
         const lowBandwidth = extraOptions.lowBandwidth || false;
         this.setState({ targetUri: targetUri, roomMedia: roomMedia, lowBandwidth: lowBandwidth });
+        DEBUG(extraOptions);
         let uri = '/conference';
         if (this.state.mode == MODE_GUEST_CONFERENCE) {
             uri = `/conference/${targetUri}`
         }
-        this.getLocalMedia(mediaConstraints, uri);
+        this.getLocalMedia(Object.assign({}, mediaConstraints, { stereo }), uri);
+    }
+
+    switchConferenceStereo() {
+        const call = this.state.currentCall;
+        if (!call) {
+            return;
+        }
+        const videoTrack = this.state.localMedia && this.state.localMedia.getVideoTracks()[0];
+        const video = Boolean(videoTrack && videoTrack.readyState !== 'ended' && !this.state.generatedVideoTrack);
+
+        this.rejoinConference = {
+            targetUri: this.state.targetUri,
+            options: {
+                mediaConstraints: { audio: true, video: video },
+                roomMedia: this.state.roomMedia,
+                lowBandwidth: this.state.lowBandwidth,
+                stereo: !this.state.callStereo
+            }
+        };
+        this.hangupCall();
     }
 
     startGuestConference(targetUri) {
@@ -1697,6 +1755,10 @@ class Blink extends React.Component {
 
     hasNoFocus() {
         this.setState({ haveFocus: false });
+    }
+
+    callStereoChanged(stereo) {
+        this.setState({ callStereo: stereo });
     }
 
     missedCall(data) {
@@ -2832,6 +2894,7 @@ class Blink extends React.Component {
                     key={this.state.missedTargetUri}
                     serverHistory={this.state.serverHistory}
                     noConnection={this.state.connection.state !== 'ready'}
+                    stereoEnabled={Boolean(this.preferencesRef.current?.getPreferences()?.enableStereo)}
                 />
             </div>
         );
@@ -2865,6 +2928,10 @@ class Blink extends React.Component {
                     notificationCenter={this.notificationCenter}
                     propagateKeyPress={this.state.propagateKeyPress}
                     remoteAudio={this.remoteAudio}
+                    stereo={this.state.callStereo}
+                    onStereoChanged={this.callStereoChanged}
+                    stereoEnabled={Boolean(this.preferencesRef.current?.getPreferences()?.enableStereo)}
+                    getPreferences={() => this.preferencesRef.current?.getPreferences() || {}}
                 />
             </React.Fragment>
         )
@@ -2935,6 +3002,7 @@ class Blink extends React.Component {
                         remoteAudio={this.remoteAudio}
                         router={this.router.current}
                         notificationCenter={this.notificationCenter}
+                        stereo={this.state.callStereo}
                     />
                 }
                 {this.chatWrapper(false, Boolean(call))}
@@ -2965,6 +3033,8 @@ class Blink extends React.Component {
                     audioManager={this.audioManager.current}
                     saveState={this.saveConferenceState}
                     getSavedState={this.getConferenceState}
+                    stereo={this.state.callStereo}
+                    switchStereo={this.switchConferenceStereo}
                 />
             </React.Fragment>
         )

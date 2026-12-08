@@ -14,6 +14,8 @@ import {
     Select,
     MenuItem,
     CircularProgress,
+    Switch,
+    FormControlLabel,
     Typography
 } from '@material-ui/core';
 
@@ -288,44 +290,44 @@ const PreferencesModal = ({ show, close }: PreferencesModalProps) => {
                         <CircularProgress size={28} />
                     </div>
                 ) : (
-                    <>
-                        {/* AUDIO & VIDEO */}
-                        <div className={classes.section}>
-                            <DialogContentText component="div" className={classes.fixFont}>
-                                <div className={classes.sectionTitle}>Audio &amp; video</div>
-                            </DialogContentText>
-
-                            {devicesError && (
-                                <DialogContentText className={clsx(classes.fixFont, classes.error)}>
-                                    {devicesError}
+                        <>
+                            {/* AUDIO & VIDEO */}
+                            <div className={classes.section}>
+                                <DialogContentText component="div" className={classes.fixFont}>
+                                    <div className={classes.sectionTitle}>Audio &amp; video</div>
                                 </DialogContentText>
-                            )}
 
-                            {audioInputs.length !== 0 && (
-                                <FormControl className={classes.field} fullWidth>
-                                    <InputLabel id="mic-label">Microphone</InputLabel>
+                                {devicesError && (
+                                    <DialogContentText className={clsx(classes.fixFont, classes.error)}>
+                                        {devicesError}
+                                    </DialogContentText>
+                                )}
 
-                                    <Select
-                                        labelId="mic-label"
-                                        value={preferences.audioInputDeviceId}
-                                        input={<InputBase />}
-                                        classes={{ selectMenu: classes.select, icon: classes.icon }}
-                                        onChange={(e) =>
-                                            updatePreferences({ audioInputDeviceId: e.target.value as string })
-                                        }
-                                    >
-                                        <MenuItem value="default">System default</MenuItem>
+                                {audioInputs.length !== 0 && (
+                                    <FormControl className={classes.field} fullWidth>
+                                        <InputLabel id="mic-label">Microphone</InputLabel>
 
-                                        {audioInputs.map((device) => (
-                                            <MenuItem key={device.deviceId} value={device.deviceId}>
-                                                {device.label}
-                                            </MenuItem>
-                                        ))}
-                                    </Select>
-                                </FormControl>
-                            )}
+                                        <Select
+                                            labelId="mic-label"
+                                            value={preferences.audioInputDeviceId}
+                                            input={<InputBase />}
+                                            classes={{ selectMenu: classes.select, icon: classes.icon }}
+                                            onChange={(e) =>
+                                                updatePreferences({ audioInputDeviceId: e.target.value as string })
+                                            }
+                                        >
+                                            <MenuItem value="default">System default</MenuItem>
 
-                            {/* AUDIO OUTPUT (SPEAKER) — disabled
+                                            {audioInputs.map((device) => (
+                                                <MenuItem key={device.deviceId} value={device.deviceId}>
+                                                    {device.label}
+                                                </MenuItem>
+                                            ))}
+                                        </Select>
+                                    </FormControl>
+                                )}
+
+                                {/* AUDIO OUTPUT (SPEAKER) — disabled
                             <FormControl className={classes.field} fullWidth>
                                 <InputLabel id="speaker-label">Speaker</InputLabel>
 
@@ -349,29 +351,29 @@ const PreferencesModal = ({ show, close }: PreferencesModalProps) => {
                             </FormControl>
                             */}
 
-                            {videoInputs.length !== 0 && (
-                                <div className={classes.cameraRow}>
-                                    <FormControl className={classes.cameraSelect}>
-                                        <InputLabel id="camera-label">Camera</InputLabel>
+                                {videoInputs.length !== 0 && (
+                                    <div className={classes.cameraRow}>
+                                        <FormControl className={classes.cameraSelect}>
+                                            <InputLabel id="camera-label">Camera</InputLabel>
 
-                                        <Select
-                                            labelId="camera-label"
-                                            value={preferences.videoInputDeviceId}
-                                            input={<InputBase />}
-                                            classes={{ selectMenu: classes.select, icon: classes.icon }}
-                                            onChange={handleCameraChange}
-                                        >
-                                            <MenuItem value="default">System default</MenuItem>
+                                            <Select
+                                                labelId="camera-label"
+                                                value={preferences.videoInputDeviceId}
+                                                input={<InputBase />}
+                                                classes={{ selectMenu: classes.select, icon: classes.icon }}
+                                                onChange={handleCameraChange}
+                                            >
+                                                <MenuItem value="default">System default</MenuItem>
 
-                                            {videoInputs.map((device) => (
-                                                <MenuItem key={device.deviceId} value={device.deviceId}>
-                                                    {device.label || 'Camera'}
-                                                </MenuItem>
-                                            ))}
-                                        </Select>
-                                    </FormControl>
+                                                {videoInputs.map((device) => (
+                                                    <MenuItem key={device.deviceId} value={device.deviceId}>
+                                                        {device.label || 'Camera'}
+                                                    </MenuItem>
+                                                ))}
+                                            </Select>
+                                        </FormControl>
 
-                                    <div className={classes.cameraPreview}>
+                                        <div className={classes.cameraPreview}>
                                             <video ref={videoRef} className={classes.previewVideo} autoPlay muted playsInline />
 
                                             {(previewLoading || previewError) && (
@@ -387,73 +389,91 @@ const PreferencesModal = ({ show, close }: PreferencesModalProps) => {
                                             )}
                                         </div>
                                     </div>
-                            )}
-                        </div>
-                        <Divider />
-
-                        {/* ZRTP */}
-                        <div className={classes.section}>
-                            <DialogContentText component="div" className={classes.fixFont}>
-                                <div className={classes.sectionTitle}>zRTP E2E encryption</div>
-                                <div>Choose whether zRTP E2E encryption is disabled, optional, or mandatory for calls.</div>
-                            </DialogContentText>
-
-                            <div className={classes.zrtpButtons}>
-                                <Button
-                                    variant={preferences.zrtpMode === 'off' ? 'contained' : 'outlined'}
-                                    color={preferences.zrtpMode === 'off' ? 'primary' : undefined}
-                                    onClick={() => updatePreferences({ zrtpMode: 'off' })}
-                                    disabled={!zrtpSupported}
-                                >
-                                    Off
-                                </Button>
-
-                                <Button
-                                    variant={preferences.zrtpMode === 'optional' ? 'contained' : 'outlined'}
-                                    color={preferences.zrtpMode === 'optional' ? 'primary' : undefined}
-                                    onClick={() => updatePreferences({ zrtpMode: 'optional' })}
-                                    disabled={!zrtpSupported}
-                                >
-                                    Optional
-                                </Button>
-
-                                <Button
-                                    variant={preferences.zrtpMode === 'mandatory' ? 'contained' : 'outlined'}
-                                    color={preferences.zrtpMode === 'mandatory' ? 'primary' : undefined}
-                                    onClick={() => updatePreferences({ zrtpMode: 'mandatory' })}
-                                    disabled={!zrtpSupported}
-                                >
-                                    Mandatory
-                                </Button>
-                            </div>
-                        </div>
-
-                        <Divider />
-                        {/* PHONE NUMBERS */}
-                        <div className={classes.section}>
-                            <DialogContentText component="div" className={classes.fixFont}>
-                                <div className={classes.sectionTitle}>Phone numbers</div>
-                                <div>
-                                    Replace a leading 0 in a phone number (e.g. 0031 reads 06… as 00316…).
-                                    Leave empty to keep national numbers as they are.
+                                )}
+                                {/* STEREO */}
+                                <div className={classes.field}>
+                                    <FormControlLabel
+                                        control={
+                                            <Switch
+                                                color="primary"
+                                                checked={Boolean(preferences.enableStereo)}
+                                                onChange={(e) => updatePreferences({ enableStereo: e.target.checked })}
+                                                inputProps={{ 'aria-label': 'enable stereo' }}
+                                            />
+                                        }
+                                        label={<span className={classes.fixFont}>Enable stereo</span>}
+                                        labelPlacement="start"
+                                        style={{ width: '100%', justifyContent: 'space-between', marginLeft: 0, marginRight: 0 }}
+                                    />
+                                    <DialogContentText component="div" className={classes.fixFont}>
+                                        Opus codec will use full band 48 kHz optimized for music, and echo cancellation is off: use a headset.
+                                    </DialogContentText>
                                 </div>
-                            </DialogContentText>
+                            </div>
+                            <Divider />
+                            {/* ZRTP */}
+                            <div className={classes.section}>
+                                <DialogContentText component="div" className={classes.fixFont}>
+                                    <div className={classes.sectionTitle}>zRTP E2E encryption</div>
+                                    <div>Choose whether zRTP E2E encryption is disabled, optional, or mandatory for calls.</div>
+                                </DialogContentText>
 
-                            <TextField
-                                label="Replace 0 with"
-                                placeholder="0031"
-                                value={preferences.replaceLeadingZero}
-                                variant="outlined"
-                                style={{ height: 25 }}
-                                inputProps={{ inputMode: 'numeric', maxLength: 8 }}
-                                onChange={(e) => updatePreferences(
+                                <div className={classes.zrtpButtons}>
+                                    <Button
+                                        variant={preferences.zrtpMode === 'off' ? 'contained' : 'outlined'}
+                                        color={preferences.zrtpMode === 'off' ? 'primary' : undefined}
+                                        onClick={() => updatePreferences({ zrtpMode: 'off' })}
+                                        disabled={!zrtpSupported}
+                                    >
+                                        Off
+                                    </Button>
+
+                                    <Button
+                                        variant={preferences.zrtpMode === 'optional' ? 'contained' : 'outlined'}
+                                        color={preferences.zrtpMode === 'optional' ? 'primary' : undefined}
+                                        onClick={() => updatePreferences({ zrtpMode: 'optional' })}
+                                        disabled={!zrtpSupported}
+                                    >
+                                        Optional
+                                    </Button>
+
+                                    <Button
+                                        variant={preferences.zrtpMode === 'mandatory' ? 'contained' : 'outlined'}
+                                        color={preferences.zrtpMode === 'mandatory' ? 'primary' : undefined}
+                                        onClick={() => updatePreferences({ zrtpMode: 'mandatory' })}
+                                        disabled={!zrtpSupported}
+                                    >
+                                        Mandatory
+                                    </Button>
+                                </div>
+                            </div>
+
+                            <Divider />
+                            {/* PHONE NUMBERS */}
+                            <div className={classes.section}>
+                                <DialogContentText component="div" className={classes.fixFont}>
+                                    <div className={classes.sectionTitle}>Phone numbers</div>
+                                    <div>
+                                        Replace a leading 0 in a phone number (e.g. 0031 reads 06… as 00316…).
+                                        Leave empty to keep national numbers as they are.
+                                    </div>
+                                </DialogContentText>
+
+                                <TextField
+                                    label="Replace 0 with"
+                                    placeholder="0031"
+                                    value={preferences.replaceLeadingZero}
+                                    variant="outlined"
+                                    style={{ height: 25 }}
+                                    inputProps={{ inputMode: 'numeric', maxLength: 8 }}
+                                    onChange={(e) => updatePreferences(
                                         {replaceLeadingZero: cleanReplaceLeadingZero(e.target.value)}
                                     )}
-                                fullWidth
-                            />
-                        </div>
-                    </>
-                )}
+                                    fullWidth
+                                />
+                            </div>
+                        </>
+                    )}
             </DialogContent>
 
             <DialogActions>

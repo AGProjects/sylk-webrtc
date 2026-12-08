@@ -10,7 +10,9 @@ const AudioCallBox = require('./AudioCallBox');
 const LocalMedia = require('./LocalMedia');
 const VideoBox = require('./VideoBox');
 const { default: ZrtpCallBanners } = require('./ZrtpCallBanners');
+const { setCallCapture } = require('../utils');
 const config = require('../config');
+const { default: StereoSwitchModal } = require('./StereoSwitchModal');
 
 const DEBUG = debug('blinkrtc:Call');
 
@@ -20,7 +22,11 @@ class Call extends React.Component {
 
     constructor(props) {
         super(props);
-        this.state = { audioOnly: this._deriveAudioOnly(this.props.currentCall) };
+
+        this.state = { audioOnly: this._deriveAudioOnly(this.props.currentCall), confirmStereo: false };
+
+        this.onStereoChanged = this.onStereoChanged.bind(this);
+        this.toggleStereo = this.toggleStereo.bind(this);
 
         // ES6 classes no longer autobind
         this.mediaPlaying = this.mediaPlaying.bind(this);
@@ -57,6 +63,8 @@ class Call extends React.Component {
         call.on('mediaUpdated', this.onMediaUpdated);
         call.on('updateRequest', this.onUpdateRequest);
         call.on('updateFailed', this.onUpdateFailed);
+        call.removeListener('stereoChanged', this.onStereoChanged);
+        call.on('stereoChanged', this.onStereoChanged);
     }
 
     _detachUpgradeHandlers(call) {
@@ -66,6 +74,7 @@ class Call extends React.Component {
         call.removeListener('mediaUpdated', this.onMediaUpdated);
         call.removeListener('updateRequest', this.onUpdateRequest);
         call.removeListener('updateFailed', this.onUpdateFailed);
+        call.removeListener('stereoChanged', this.onStereoChanged);
     }
 
     componentWillUnmount() {
@@ -121,6 +130,7 @@ class Call extends React.Component {
         assert(this.props.currentCall === null, 'currentCall is not null');
         let options = { pcConfig: { iceServers: config.iceServers } };
         options.localStream = this.props.localMedia;
+        options.stereo = this.props.stereo;
         let call = this.props.account.call(this.props.targetUri, options);
         call.on('stateChanged', this.callStateChanged);
         this._attachUpgradeHandlers(call);
@@ -137,6 +147,52 @@ class Call extends React.Component {
         this._attachUpgradeHandlers(this.props.currentCall);
     }
 
+    onStereoChanged(stereo) {
+        const call = this.props.currentCall;
+        if (call) {
+            setCallCapture(call, stereo, this.props.getPreferences())
+                .catch((e) => DEBUG('Switching the microphone failed: %o', e));
+        }
+        if (this.props.onStereoChanged) {
+            this.props.onStereoChanged(stereo);
+        }
+        this.forceUpdate();     // the badge reads call.stereo
+    }
+
+    toggleStereo() {
+        const call = this.props.currentCall;
+        if (!call || (call.state !== 'established' && call.state !== 'accepted')) {
+            return;
+        }
+        if (call.stereo) {
+            this.applyStereo(false);
+        } else {
+            this.setState({ confirmStereo: true });
+        }
+    }
+
+    applyStereo(enabled) {
+        const call = this.props.currentCall;
+        if (!call || typeof call.setStereo !== 'function') {
+            return;
+        }
+        const run = () => {
+            try {
+                call.setStereo(enabled);
+            } catch (e) {
+                DEBUG('setStereo failed: %o', e);
+            }
+        };
+        if (enabled) {
+            run();      // the capture follows when the answer is in (onStereoChanged)
+        } else {
+            // mono: restore the microphone first, then renegotiate
+            setCallCapture(call, false, this.props.getPreferences())
+                .catch((e) => DEBUG('Restoring the microphone failed: %o', e))
+                .then(run);
+        }
+    }
+
     onUpdateRequest(payload) {
         const call = this.props.currentCall;
         if (call == null || typeof call.answerUpdate !== 'function') {
@@ -145,7 +201,10 @@ class Call extends React.Component {
         const remoteHasVideo = payload && payload.remoteMediaDirections &&
             (payload.remoteMediaDirections.video || []).some(d => d && d !== 'inactive');
 
-        if (!remoteHasVideo) {
+        const localStream = call.getLocalStreams()[0];
+        const hasLocalVideo = Boolean(localStream) && localStream.getVideoTracks().length > 0;
+
+        if (!remoteHasVideo || hasLocalVideo) {
             try { call.answerUpdate({}); } catch (e) { DEBUG('answerUpdate failed: %o', e); }
             return;
         }
@@ -275,6 +334,8 @@ class Call extends React.Component {
                         notificationCenter={this.props.notificationCenter}
                         propagateKeyPress={this.props.propagateKeyPress}
                         remoteAudio={this.props.remoteAudio}
+                        stereo={Boolean(this.props.currentCall && this.props.currentCall.stereo)}
+                        switchStereo={this.props.stereoEnabled ? this.toggleStereo : null}
                     />
                 );
             } else {
@@ -296,6 +357,8 @@ class Call extends React.Component {
                             notificationCenter={this.props.notificationCenter}
                             propagateKeyPress={this.props.propagateKeyPress}
                             remoteAudio={this.props.remoteAudio}
+                            stereo={Boolean(this.props.currentCall && this.props.currentCall.stereo)}
+                            switchStereo={this.props.stereoEnabled ? this.toggleStereo : null}
                         />
                     );
                 } else {
@@ -314,6 +377,11 @@ class Call extends React.Component {
         return (
             <div>
                 <ZrtpCallBanners call={this.props.currentCall} notificationCenter={this.props.notificationCenter} />
+                <StereoSwitchModal
+                    open={this.state.confirmStereo}
+                    onCancel={() => this.setState({ confirmStereo: false })}
+                    onConfirm={() => { this.setState({ confirmStereo: false }); this.applyStereo(true); }}
+                />
                 {box}
             </div>
         );
@@ -334,7 +402,8 @@ Call.propTypes = {
     notificationCenter: PropTypes.func,
     unreadMessages: PropTypes.object,
     propagateKeyPress: PropTypes.bool,
-    remoteAudio: PropTypes.object
+    remoteAudio: PropTypes.object,
+    stereo: PropTypes.bool
 };
 
 

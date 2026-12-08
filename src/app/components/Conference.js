@@ -42,7 +42,8 @@ class Conference extends React.Component {
                 offerToReceiveAudio: false,
                 offerToReceiveVideo: false
             },
-            initialParticipants: this.props.participantsToInvite
+            initialParticipants: this.props.participantsToInvite,
+            stereo: this.props.stereo
         };
         Object.assign(options, this.props.roomMedia);
         const confCall = this.props.account.joinConference(this.props.targetUri.toLowerCase(), options);
@@ -86,6 +87,7 @@ class Conference extends React.Component {
                         audioManager={this.props.audioManager}
                         saveState={this.props.saveState}
                         getSavedState={this.props.getSavedState}
+                        switchStereo={this.props.switchStereo}
                     />
                 );
             } else {
@@ -129,7 +131,9 @@ Conference.propTypes = {
     unreadMessages: PropTypes.object,
     audioManager: PropTypes.object.isRequired,
     getSavedState: PropTypes.func,
-    saveState: PropTypes.func.isRequired
+    saveState: PropTypes.func.isRequired,
+    stereo: PropTypes.bool,
+    switchStereo: PropTypes.func
 };
 
 

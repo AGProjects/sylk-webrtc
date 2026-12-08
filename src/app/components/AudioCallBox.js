@@ -6,7 +6,7 @@ const { default: clsx } = require('clsx');
 const debug = require('debug');
 const hark = require('hark');
 const sylkrtc = require('sylkrtc');
-const { Badge, IconButton } = require('@material-ui/core');
+const { Badge, IconButton, Menu, MenuItem, ListItemIcon } = require('@material-ui/core');
 const { withStyles } = require('@material-ui/core/styles');
 const {
     NetworkCheck: NetworkCheckIcon
@@ -75,7 +75,8 @@ class AudioCallBox extends React.Component {
             upload: null,
             earlyMedia: false,
             showExtraButtons: false,
-            lastData: {}
+            lastData: {},
+            anchorEl: null
         };
         this.speechEvents = null;
         this._harkStreamId = null;
@@ -298,7 +299,15 @@ class AudioCallBox extends React.Component {
 
     toggleEscalateConferenceModal() {
         this.setState({
+            anchorEl: null,
             showEscalateConferenceModal: !this.state.showEscalateConferenceModal
+        });
+    }
+
+    toggleStatistics() {
+        this.setState({
+            anchorEl: null,
+            showStatistics: !this.state.showStatistics
         });
     }
 
@@ -314,12 +323,6 @@ class AudioCallBox extends React.Component {
                 showAudioSwitchMenu: !this.state.showAudioSwitchMenu
             });
         }
-    }
-
-    toggleStatistics() {
-        this.setState({
-            showStatistics: !this.state.showStatistics
-        });
     }
 
     toggleChatInCall() {
@@ -449,7 +452,33 @@ class AudioCallBox extends React.Component {
                 left: []
             }
         };
-
+        const menuItems = [];
+        if (this.state.showExtraButtons) {
+            if (!this.state.showChat) {
+                menuItems.push(
+                    <MenuItem key="stat" style={{ fontSize: '14px', fontFamily: 'inherit' }} onClick={this.toggleStatistics}>
+                        <ListItemIcon style={{ minWidth: '18px', marginRight: '8px' }}><NetworkCheckIcon /></ListItemIcon>
+                        Statistics
+                    </MenuItem>
+                );
+            }
+            menuItems.push(
+                <MenuItem key="ec" style={{ fontSize: '14px', fontFamily: 'inherit' }} onClick={this.toggleEscalateConferenceModal}>
+                    <ListItemIcon style={{ minWidth: '18px', marginRight: '8px' }}><i className="fa fa-user-plus"></i></ListItemIcon>
+                    Escalate to conference
+                </MenuItem>
+            );
+            if (this.props.switchStereo) {
+                menuItems.push(
+                    <MenuItem key="stereo" style={{ fontSize: '14px', fontFamily: 'inherit' }}
+                        onClick={() => { this.setState({ anchorEl: null }); this.props.switchStereo(); }}
+                    >
+                        <ListItemIcon style={{ minWidth: '18px', marginRight: '8px' }}><i className="fa fa-headphones fa-fw"></i></ListItemIcon>
+                        {this.props.stereo ? 'Switch to mono' : 'Switch to stereo'}
+                    </MenuItem>
+                );
+            }
+        }
         if (this.props.toggleChatInCall !== undefined) {
             topButtons.top.left = [
                 <Badge key="unreadBadge" badgeContent={unreadMessages} color="primary" classes={{ badge: this.props.classes.badge }} overlap="circular">
@@ -465,6 +494,13 @@ class AudioCallBox extends React.Component {
                 </Badge>
             ]
         }
+        const audioStats = this.state.lastData && this.state.lastData.audio;
+        const out = audioStats?.outbound?.[0];
+        const inn = audioStats?.inbound?.[0];
+
+        const stereoIn  = Boolean(out?.remoteSendsStereo);                  // the speaker: the remote sends stereo
+        const stereoOut = Boolean(inn?.declaresStereo) && Boolean(out?.sendsStereo);   // the headset: we send stereo and the remote accepts it
+
         return (
             <React.Fragment>
                 {this.state.upload &&
@@ -489,6 +525,18 @@ class AudioCallBox extends React.Component {
                                 audio
                             />
                         }
+                        <Menu
+                            key="menu"
+                            open={Boolean(this.state.anchorEl)}
+                            anchorEl={this.state.anchorEl}
+                            onClose={() => this.setState({ anchorEl: null })}
+                            keepMounted={false}
+                            anchorOrigin={{ vertical: 'top', horizontal: 'left' }}
+                            transformOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+                            getContentAnchorEl={null}
+                        >
+                            {menuItems}
+                        </Menu>
                         <CallOverlay
                             show={true}
                             contact={this.props.contact}
@@ -497,22 +545,14 @@ class AudioCallBox extends React.Component {
                             disableHide={this.state.showChat || this.state.showInlineChat}
                             callQuality={callQuality}
                             buttons={topButtons}
+                            stereoIn={stereoIn}
+                            stereoOut={stereoOut}
                         />
 
                         <div className="call-user-icon">
                             <UserIcon contact={this.props.contact} large={true} active={this.state.active} />
                         </div>
                         <div className="call-buttons">
-                            {!this.state.showChat && this.state.showExtraButtons &&
-                                <button key="statisticsBtn" type="button" className={commonButtonClasses} onClick={this.toggleStatistics}>
-                                    <NetworkCheckIcon />
-                                </button>
-                            }
-                            {this.state.showExtraButtons &&
-                                <button key="escalateButton" type="button" className={commonButtonClasses} onClick={this.toggleEscalateConferenceModal}>
-                                    <i className="fa fa-user-plus"></i>
-                                </button>
-                            }
                             {this.props.call && this.props.startVideo && this.state.showExtraButtons &&
                                 <button key="startVideoButton" type="button" title="Start video" className={commonButtonClasses} onClick={this.props.startVideo}>
                                     <i className="fa fa-video-camera"></i>
@@ -542,6 +582,11 @@ class AudioCallBox extends React.Component {
                                     </IconButton>
                                 </label>
                             </React.Fragment>
+                            }
+                            {this.state.showExtraButtons &&
+                                <button key="more" type="button" title="More" className={commonButtonClasses} onClick={(e) => this.setState({ anchorEl: e.currentTarget })}>
+                                    <i className="fa fa-ellipsis-h"></i>
+                                </button>
                             }
                             <button key="dtmfButton" type="button" disabled={!this.state.earlyMedia && !this.state.showExtraButtons} className={commonButtonClasses} onClick={this.showDtmfModal}>
                                 <i className="fa fa-fax"></i>
@@ -604,7 +649,9 @@ AudioCallBox.propTypes = {
     inlineChat: PropTypes.object,
     unreadMessages: PropTypes.object,
     propagateKeyPress: PropTypes.bool,
-    remoteAudio: PropTypes.object
+    remoteAudio: PropTypes.object,
+    stereo: PropTypes.bool,
+    switchStereo: PropTypes.func
 };
 
 

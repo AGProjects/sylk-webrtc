@@ -12,6 +12,10 @@ const HandIcon    = require('./HandIcon');
 const UserIcon    = require('./UserIcon');
 const CallQuality = require('./CallQuality');
 
+const { default: StereoStatus } = require('./StereoStatus');
+
+const debug = require('debug');
+const DEBUG = debug('blinkrtc:ConferenceBoxMatrixParticipant');
 
 class ConferenceMatrixParticipant extends React.Component {
     constructor(props) {
@@ -40,6 +44,7 @@ class ConferenceMatrixParticipant extends React.Component {
 
         this.videoDetector = new VideoPresenceDetector({ minBitrate: 0, minPackets: 5, initial: false });
         this.lastSample = null;
+        this.setSpeaking = this.setSpeaking.bind(this);
     }
 
     componentDidMount() {
@@ -65,6 +70,9 @@ class ConferenceMatrixParticipant extends React.Component {
             this.speechEvents.stop();
             this.speechEvents = null;
         }
+        if (this.props.participant.type == 'sip') {
+            this.props.participant.removeListener('audioLevelChanged', this.setSpeaking);
+        }
     }
 
     componentDidUpdate() {
@@ -76,7 +84,6 @@ class ConferenceMatrixParticipant extends React.Component {
             }
             return;
         }
-
         const data = this.props.stats?.packetLossData;
         if (!data || !data.length || !this.props.participant) return;
 
@@ -144,6 +151,16 @@ class ConferenceMatrixParticipant extends React.Component {
                     this.setState({active: false});
                 });
             }
+        } else if (this.props.participant.type == 'sip') {
+            this.props.participant.on('audioLevelChanged', this.setSpeaking);
+        }
+    }
+
+    setSpeaking(level) {
+        const active = level > 0;
+
+        if (this.state.active !== active) {
+            this.setState({ active });
         }
     }
 
@@ -167,6 +184,10 @@ class ConferenceMatrixParticipant extends React.Component {
             'fadeOut': !this.state.hasVideo
         });
 
+        let stereo = this.props.stats?.lastData?.data?.audio?.inbound?.[0]?.askedStereo ?? false;
+        if (this.props.isLocal) {
+            stereo = Boolean(this.props.stats?.lastData?.data?.audio?.outbound?.[0]?.sendsStereo);
+        }
         const participantInfo = (
             <div className="controls">
                 <p className="lead">{this.props.participant.identity.displayName || this.props.participant.identity.uri}
@@ -181,6 +202,10 @@ class ConferenceMatrixParticipant extends React.Component {
                             <CallQuality videoData={this.props.stats.packetLossData} inbound />
                         </React.Fragment>
                     }
+                    <StereoStatus
+                        stereoIn={stereo}
+                        conference={true}
+                    />
                 </p>
             </div>
         );

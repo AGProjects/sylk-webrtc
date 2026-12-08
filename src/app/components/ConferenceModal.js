@@ -10,6 +10,8 @@ const { makeStyles }    = require('@material-ui/core/styles');
 const { Dialog, DialogTitle, DialogContent, DialogActions, IconButton }   = require('@material-ui/core');
 const { Switch, FormGroup, FormControl, FormControlLabel, Tab, Tabs } = require('@material-ui/core');
 const { Accordion, AccordionSummary, AccordionDetails, Typography } = require('@material-ui/core');
+const { useAddressbook, contactWantsStereo } = require('../AddressbookProvider');
+const { usePreferences } = require('../PreferencesProvider');
 const config            = require('../config');
 
 const useStyles = makeStyles((theme) => ({
@@ -62,6 +64,14 @@ const ConferenceModal = (props) => {
     const [conferenceTargetUri, setConferenceTargetUri] = useState('');
     const [tab, setTab] = useState('voice');
     const [lowBandwidth, setLowBandwith] = useState(false);
+    const { addressbook } = useAddressbook();
+    const { preferences } = usePreferences();
+
+    const [stereoChoice, setStereoChoice] = useState(null);
+    const roomUri = `${conferenceTargetUri.replace(/[\s()-]/g, '')}@${config.defaultConferenceDomain}`.toLowerCase();
+    const roomWantsStereo = contactWantsStereo(addressbook && addressbook.contacts.get(roomUri));
+    const stereo = Boolean(preferences.enableStereo) && (stereoChoice !== null ? stereoChoice : roomWantsStereo);
+
     const [roomMedia, setRoomMedia] = useState({
         audio: true,
         video: true
@@ -74,6 +84,12 @@ const ConferenceModal = (props) => {
     useEffect(() => {
             setConferenceTargetUri(props.conference);
     }, [props.conference]);
+
+    useEffect(() => {
+        if (props.show) {
+            setStereoChoice(null);
+        }
+    }, [props.show]);
 
     const joinWithAudio = (event) => {
         event.preventDefault();
@@ -91,14 +107,14 @@ const ConferenceModal = (props) => {
         return {
             mediaConstraints,
             roomMedia,
-            lowBandwidth
+            lowBandwidth,
+            stereo: Boolean(preferences.enableStereo) && stereo
         }
     }
 
     const join = (event) => {
         event.preventDefault();
-        const uri = `${conferenceTargetUri.replace(/[\s()-]/g, '')}@${config.defaultConferenceDomain}`;
-        props.handleConferenceCall(uri.toLowerCase(), getOptions());
+        props.handleConferenceCall(roomUri, getOptions());
     }
 
     const onHide = () => {
@@ -164,7 +180,7 @@ const ConferenceModal = (props) => {
                                 onChange={(event, value) => {setTab(value)}}
                                 variant="fullWidth"
                             >
-                                <Tab value="voice" label="Low Bandwith" />
+                                <Tab value="voice" label="Audio" />
                                 <Tab value="room"  label="Options" />
                             </Tabs>
                             { tab === 'voice' &&
@@ -178,16 +194,39 @@ const ConferenceModal = (props) => {
                                                         onChange={(event) => setLowBandwith(event.target.checked)}
                                                         color="primary"
                                                         name="low-bandwith"
-                                                        inputProps={{'aria-label': 'enable low bandwidth mode'}}
+                                                        inputProps={{'aria-label': 'join with audio/chat only'}}
                                                     />
                                                 }
                                                 className={classes.label}
-                                                label={<Typography className={classes.labelText}>Join the conference in low-bandwidth mode</Typography>}
+                                                label={<Typography className={classes.labelText}>Audio/Chat only</Typography>}
                                                 labelPlacement="start"
                                             />
                                         </FormGroup>
                                     </FormControl>
-                                    <Typography align="left" className={classes.secondaryHeading}>In low bandwidth mode you will participate with audio and chat. Video and screen-sharing are not available.</Typography>
+                                    <Typography align="left" className={classes.secondaryHeading}>You participate with audio and chat. Video and screen-sharing are not available.</Typography>
+                                    { preferences.enableStereo &&
+                                        <React.Fragment>
+                                            <FormControl className={classes.group} component="fieldset">
+                                                <FormGroup row>
+                                                    <FormControlLabel
+                                                        control={
+                                                            <Switch
+                                                                checked={stereo}
+                                                                onChange={(event) => setStereoChoice(event.target.checked)}
+                                                                color="primary"
+                                                                name="stereo"
+                                                                inputProps={{'aria-label': 'enable stereo audio'}}
+                                                            />
+                                                        }
+                                                        className={classes.label}
+                                                        label={<Typography className={classes.labelText}>Stereo audio</Typography>}
+                                                        labelPlacement="start"
+                                                    />
+                                                </FormGroup>
+                                            </FormControl>
+                                            <Typography align="left" className={classes.secondaryHeading}>Opus full band 48 kHz, echo cancellation is off: use a headset.</Typography>
+                                        </React.Fragment>
+                                    }
                                 </AccordionDetails>
                             }
                             { tab === 'room' &&

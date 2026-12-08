@@ -24,7 +24,16 @@ const useStyles = makeStyles(() => ({
         fontWeight: 600,
         position: 'relative',
         top: '-2px'
+    },
+    thumb: {
+        display: 'block',
+        top: '5px',
+        position: 'absolute',
+        zIndex: 3,
+        fontSize: '20px',
+        right: '12px'
     }
+
 }));
 
 interface StereoStatusProps {
@@ -32,13 +41,15 @@ interface StereoStatusProps {
     stereoIn?: boolean;
     className?: string;
     conference?: boolean;
+    thumb: boolean;
 }
 
 export default function StereoStatus({
     stereoOut = false,
     stereoIn = false,
     className = '',
-    conference = false
+    conference = false,
+    thumb = false
 }: StereoStatusProps) {
     const classes = useStyles();
 
@@ -58,9 +69,13 @@ export default function StereoStatus({
         title = 'Sending and receiving stereo audio (TX/RX)';
         icon = <SwapVert className={classes.icon} />;
     }
+    let thumbClass;
+    if (thumb) {
+        thumbClass = classes.thumb;
+    }
     return (
         <span
-            className={`${classes.root} ${className}`}
+            className={`${classes.root} ${className} ${thumbClass}`}
             title={title}
         >
             <span className={classes.label}>

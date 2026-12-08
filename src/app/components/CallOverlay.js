@@ -10,12 +10,12 @@ const { default: CSSTransition } = require('react-transition-group/CSSTransition
 const ReactBootstrap = require('react-bootstrap');
 const Navbar = ReactBootstrap.Navbar;
 const ButtonToolbar = ReactBootstrap.ButtonToolbar;
-
+const { SpeakerGroup } = require('@material-ui/icons');
 const Timer = require('./Timer');
 const UserIcon = require('./UserIcon');
 const config = require('../config');
 const { default: ZrtpStatus } = require('./ZrtpStatus');
-
+const StereoStatus = require('./StereoStatus').default;
 const stateMap = {
     ringing: 'Ringing...',
     connecting: 'Connecting...'
@@ -92,6 +92,10 @@ class CallOverlay extends React.Component {
                         <i className="fa fa-clock-o"></i>{' '}
                         <Timer startTime={this.props.call._startTime} />{' '}
                         {this.props.callQuality}
+                        <StereoStatus
+                            stereoOut={this.props.stereoOut}
+                            stereoIn={this.props.stereoIn}
+                        />
                         <ZrtpStatus call={this.props.call} onModalOpenChange={(open)=> this.setState({modalOpen:open })}/>
                     </span>
                 );
@@ -213,7 +217,9 @@ CallOverlay.propTypes = {
     onTop: PropTypes.bool,
     buttons: PropTypes.oneOfType([PropTypes.object, PropTypes.array]),
     alternativeLayout: PropTypes.bool,
-    remoteScreen: PropTypes.bool
+    remoteScreen: PropTypes.bool,
+    stereoIn: PropTypes.bool,
+    stereoOut: PropTypes.bool
 };
 
 

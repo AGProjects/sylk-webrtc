@@ -878,6 +878,16 @@ class VideoBox extends React.Component {
                 Escalate to conference
             </MenuItem>)
 
+            if (this.props.switchStereo) {
+                menuItems.push(
+                    <MenuItem key="stereo" style={{ fontSize: '14px', fontFamily: 'inherit' }}
+                        onClick={() => { this.setState({ anchorEl: null }); this.props.switchStereo(); }}
+                    >
+                        <ListItemIcon style={{ minWidth: '18px', marginRight: '8px' }}><i className="fa fa-headphones fa-fw"></i></ListItemIcon>
+                        {this.props.stereo ? 'Switch to mono' : 'Switch to stereo'}
+                    </MenuItem>
+                );
+            }
             // Ask the peer for THEIR screen. Hidden unless they advertised the
             // handshake, while either side is already presenting (there is
             // nothing to ask for), and while we have no video sender of our own
@@ -1028,6 +1038,12 @@ class VideoBox extends React.Component {
         }
 
 
+        const audioStats = this.state.lastData && this.state.lastData.audio;
+        const out = audioStats?.outbound?.[0];
+        const inn = audioStats?.inbound?.[0];
+
+        const stereoIn  = Boolean(out?.remoteSendsStereo);                  // the speaker: the remote sends stereo
+        const stereoOut = Boolean(inn?.declaresStereo) && Boolean(out?.sendsStereo);   // the headset: we send stereo and the remote accepts it
         return (
             <React.Fragment>
                 {this.state.ackEcho &&
@@ -1078,6 +1094,8 @@ class VideoBox extends React.Component {
                                 buttons={topButtons}
                                 callQuality={callQuality}
                                 remoteScreen={this.state.remotePeerSharing}
+                                stereoIn={stereoIn}
+                                stereoOut={stereoOut}
                             />
                             <TransitionGroup>
                                 {watermark}
@@ -1141,7 +1159,9 @@ VideoBox.propTypes = {
     inlineChat: PropTypes.object,
     propagateKeyPress: PropTypes.bool,
     remoteAudio: PropTypes.object,
-    contact: PropTypes.object
+    contact: PropTypes.object,
+    stereo: PropTypes.bool,
+    switchStereo: PropTypes.func
 };
 
 ReactMixin(VideoBox.prototype, FullscreenMixin);

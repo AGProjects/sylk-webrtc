@@ -261,6 +261,56 @@ function linkify(content) {
     return parse(postHtmlEntities(linkfiedContent));
 };
 
+function stereoAudioConstraints(audio) {
+    return Object.assign({}, typeof audio === 'object' ? audio : {}, {
+        channelCount: { ideal: 2 },
+        sampleRate: { ideal: 48000 },
+        echoCancellation: false,
+        noiseSuppression: false,
+        autoGainControl: false
+    });
+}
+
+// Make the outgoing microphone match the call: stereo = no processing, mono = the user's own settings.
+// Try the live track first, then fall back to a new capture.
+function setCallCapture(call, stereo, prefs = {}) {
+    const stream = call.getLocalStreams()[0];
+    const oldTrack = stream && stream.getAudioTracks()[0];
+    if (!oldTrack || oldTrack.readyState === 'ended') {
+        return Promise.resolve();
+    }
+    const processing = stereo
+        ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        : {
+            echoCancellation: prefs.echoCancellation !== false,
+            noiseSuppression: prefs.noiseSuppression !== false,
+            autoGainControl: prefs.autoGainControl !== false
+        };
+    const matches = (track) => {
+        const settings = track.getSettings();
+        return Object.keys(processing).every((key) => settings[key] === processing[key]);
+    };
+    if (matches(oldTrack)) {
+        return Promise.resolve();
+    }
+    return oldTrack.applyConstraints(processing)
+        .then(() => matches(oldTrack))
+        .catch(() => false)
+        .then((done) => {
+            if (done) {
+                return undefined;
+            }
+            const deviceId = oldTrack.getSettings().deviceId;
+            const base = deviceId ? { deviceId: { exact: deviceId } } : {};
+            const audio = stereo ? stereoAudioConstraints(base) : Object.assign(base, processing);
+            return navigator.mediaDevices.getUserMedia({ audio, video: false }).then((newStream) => {
+                const newTrack = newStream.getAudioTracks()[0];
+                newTrack.enabled = oldTrack.enabled;       // keep the mute state
+                call.replaceTrack(oldTrack, newTrack, false);
+            });
+        });
+}
+
 exports.copyToClipboard = copyToClipboard;
 exports.normalizeUri = normalizeUri;
 exports.isPhoneNumber = isPhoneNumber;
@@ -280,3 +330,5 @@ exports.linkify = linkify;
 exports.customUrlRegexp = customUrlRegexp;
 exports.resumableDownload = resumableDownload;
 exports.VideoPresenceDetector = VideoPresenceDetector;
+exports.stereoAudioConstraints = stereoAudioConstraints;
+exports.setCallCapture = setCallCapture;

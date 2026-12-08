@@ -343,6 +343,13 @@ class ConferenceBox extends React.Component {
         const videoRemoteExists = videoRemoteData?.inbound?.[0];
         const audioRemoteExists = audioRemoteData?.inbound?.[0];
 
+        if (stats.peerId === this.props.call.id) {
+            if (!this.participantStats[stats.peerId]) {
+                this.participantStats[stats.peerId] = {};
+            }
+            const data = this.participantStats[stats.peerId];
+            data.lastData = stats;
+        }
         if (stats.peerId !== this.props.call.id) {
             if (!this.participantStats[stats.peerId]) {
                 this.participantStats[stats.peerId] = {};
@@ -1386,6 +1393,7 @@ class ConferenceBox extends React.Component {
                 handleHandSelected={this.handleHandSelected}
                 disableHandToggle={disableHandToggle}
                 enableSpeakingIndication={chatLayout}
+                stats={this.participantStats[this.props.call.id]}
             />
         );
 
@@ -1521,6 +1529,8 @@ class ConferenceBox extends React.Component {
                     toggleShortcuts={this.props.toggleShortcuts}
                     toggleDevices={this.toggleSwitchModal}
                     close={this.toggleMenu}
+                    stereo={this.props.stereo}
+                    switchStereo={this.props.switchStereo}
                 />
                 <SwitchDevicesMenu
                     show={this.state.showSwitchMenu}
@@ -1716,7 +1726,9 @@ ConferenceBox.propTypes = {
     unreadMessages: PropTypes.object,
     audioManager: PropTypes.object.isRequired,
     getSavedState: PropTypes.func,
-    saveState: PropTypes.func.isRequired
+    saveState: PropTypes.func.isRequired,
+    stereo: PropTypes.bool,
+    switchStereo: PropTypes.func
 };
 
 ReactMixin(ConferenceBox.prototype, FullscreenMixin);

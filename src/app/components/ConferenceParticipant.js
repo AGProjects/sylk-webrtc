@@ -13,6 +13,7 @@ const { VideoPresenceDetector } = require('../utils');
 const CallQuality = require('./CallQuality');
 const HandIcon = require('./HandIcon');
 const UserIcon = require('./UserIcon');
+const { default: StereoStatus } = require('./StereoStatus');
 
 
 class ConferenceParticipant extends React.Component {
@@ -34,7 +35,8 @@ class ConferenceParticipant extends React.Component {
             'onParticipantStateChanged',
             'onMuteAudioClicked',
             'showOverlay',
-            'hideOverlay'
+            'hideOverlay',
+            'setSpeaking'
         ].forEach((name) => {
             this[name] = this[name].bind(this);
         });
@@ -56,6 +58,9 @@ class ConferenceParticipant extends React.Component {
         if (this.speechEvents !== null) {
             this.speechEvents.stop();
             this.speechEvents = null;
+        }
+        if (this.props.participant.type === 'sip') {
+            this.props.participant.removeListener('audioLevelChanged', this.setSpeaking);
         }
     }
 
@@ -128,6 +133,16 @@ class ConferenceParticipant extends React.Component {
                     this.setState({ active: false });
                 });
             }
+        } else if (this.props.participant.type === 'sip') {
+            this.props.participant.on('audioLevelChanged', this.setSpeaking);
+        }
+    }
+
+    setSpeaking(level) {
+        const active = level > 0;
+
+        if (this.state.active !== active) {
+            this.setState({ active });
         }
     }
 
@@ -179,6 +194,7 @@ class ConferenceParticipant extends React.Component {
             }
         }
 
+        let stereo = this.props.stats?.lastData?.data?.audio?.inbound?.[0]?.askedStereo ?? false;
         return (
             <div onMouseMove={this.showOverlay} onMouseLeave={this.hideOverlay}>
                 {muteButton}
@@ -189,6 +205,11 @@ class ConferenceParticipant extends React.Component {
                     thumb
                 />
                 <CallQuality videoData={this.props.stats && this.props.stats.packetLossData} inbound thumb />
+                <StereoStatus
+                    stereoIn={stereo}
+                    conference={true}
+                    thumb={true}
+                />
                 <OverlayTrigger placement="top" overlay={tooltip}>
                     <div className="participant-container">
                         {(this.props.pauseVideo === true || !this.state.hasVideo) && <UserIcon identity={this.props.participant.identity} active={this.state.active} carousel />}

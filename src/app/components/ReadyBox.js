@@ -3,7 +3,7 @@
 const React = require('react');
 const PropTypes = require('prop-types');
 const { default: clsx } = require('clsx');
-const { Grid } = require('@material-ui/core');
+const { Grid, Menu, MenuItem, ListItemIcon } = require('@material-ui/core');
 const { InView } = require('react-intersection-observer');
 
 const ConferenceModal = require('./ConferenceModal');
@@ -46,7 +46,8 @@ class ReadyBox extends React.Component {
             targetUri: this.props.missedTargetUri,
             showConferenceModal: false,
             sticky: false,
-            height: utils.getWindowHeight() - 50
+            height: utils.getWindowHeight() - 50,
+            callMenuAnchor: null
         };
         this.stickyTopRef = React.createRef();
 
@@ -59,6 +60,9 @@ class ReadyBox extends React.Component {
         this.showConferenceModal = this.showConferenceModal.bind(this);
         this.handleConferenceCall = this.handleConferenceCall.bind(this);
         this.handleResize = this.handleResize.bind(this);
+        this.openCallMenu = this.openCallMenu.bind(this);
+        this.closeCallMenu = this.closeCallMenu.bind(this);
+        this.handleStereoCall = this.handleStereoCall.bind(this);
         this.conference = '';
     }
 
@@ -138,6 +142,26 @@ class ReadyBox extends React.Component {
         }
     }
 
+    openCallMenu(event) {
+        this.setState({ callMenuAnchor: event.currentTarget });
+    }
+
+    closeCallMenu() {
+        this.setState({ callMenuAnchor: null });
+    }
+
+    handleStereoCall(video) {
+        this.closeCallMenu();
+        if (this.state.targetUri.endsWith(`@${config.defaultConferenceDomain}`)) {
+            this.props.startConference(this.state.targetUri, {
+                mediaConstraints: { audio: true, video: video },
+                stereo: true
+            });
+        } else {
+            this.props.startCall(this.getTargetUri(), { audio: true, video: video, stereo: true });
+        }
+    }
+
     showConferenceModal(event) {
         if (event) {
             event.preventDefault();
@@ -211,6 +235,9 @@ class ReadyBox extends React.Component {
                                 <div className="form-group">
                                     <button aria-label="Start an audio call" title="Audio call" type="button" className={classes} disabled={this.state.targetUri.length === 0 || this.props.noConnection} onClick={this.handleAudioCall}><i className="fa fa-phone"></i></button>
                                     <button aria-label="Start a video call" title="Video call" type="button" className={classes} disabled={this.state.targetUri.length === 0 || this.props.noConnection} onClick={this.handleVideoCall}><i className="fa fa-video-camera"></i></button>
+                                    {this.props.stereoEnabled &&
+                                        <button aria-label="Start a stereo call" title="Stereo call" type="button" className={classes} disabled={this.state.targetUri.length === 0 || this.props.noConnection} onClick={this.openCallMenu}><i className="fa fa-headphones"></i></button>
+                                    }
                                     <button aria-label="Start a chat" title="Chat" type="button" className={classes} disabled={this.state.targetUri.length === 0 || this.props.noConnection || this.state.targetUri.endsWith(`@${config.defaultConferenceDomain}`)} onClick={this.handleChat}><i className="fa fa-comments"></i></button>
                                     <button aria-label="Join a video conference" title="Join video conference" type="button" className="btn btn-primary btn-round-big" disabled={this.props.noConnection} onClick={this.showConferenceModal}><i className="fa fa-users"></i></button>
                                 </div>
@@ -250,6 +277,23 @@ class ReadyBox extends React.Component {
                     handleConferenceCall={this.handleConferenceCall}
                     conference={this.conference}
                 />
+                <Menu
+                    anchorEl={this.state.callMenuAnchor}
+                    open={Boolean(this.state.callMenuAnchor)}
+                    onClose={this.closeCallMenu}
+                    getContentAnchorEl={null}
+                    anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+                    transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+                >
+                    <MenuItem style={{ fontFamily: 'inherit', fontSize: 14 }} onClick={() => this.handleStereoCall(false)}>
+                        <ListItemIcon style={{ minWidth: 28 }}><i className="fa fa-headphones fa-fw" /></ListItemIcon>
+                        Stereo audio call (use a headset)
+                    </MenuItem>
+                    <MenuItem style={{ fontFamily: 'inherit', fontSize: 14 }} onClick={() => this.handleStereoCall(true)}>
+                        <ListItemIcon style={{ minWidth: 28 }}><i className="fa fa-headphones fa-fw" /></ListItemIcon>
+                        Video call with stereo audio
+                    </MenuItem>
+                </Menu>
             </div>
         );
     }
@@ -263,7 +307,8 @@ ReadyBox.propTypes = {
     missedTargetUri: PropTypes.string,
     history: PropTypes.array,
     serverHistory: PropTypes.array,
-    noConnection: PropTypes.bool
+    noConnection: PropTypes.bool,
+    stereoEnabled: PropTypes.bool
 };
 
 

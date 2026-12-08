@@ -564,6 +564,12 @@ class Call extends React.Component {
                 );
             }
         }
+        const audioStats = this.state.lastData && this.state.lastData.audio;
+        const out = audioStats?.outbound?.[0];
+        const inn = audioStats?.inbound?.[0];
+
+        const stereoIn  = Boolean(out?.remoteSendsStereo);                  // the speaker: the remote sends stereo
+        const stereoOut = Boolean(inn?.declaresStereo) && Boolean(out?.sendsStereo);   // the headset: we send stereo and the remote accepts it
         box = [
             <ZrtpCallBanners key="zrtp" call={this.props.currentCall} notificationCenter={this.props.notificationCenter} />,
             <CallOverlay
@@ -576,6 +582,9 @@ class Call extends React.Component {
                 buttons={buttons}
                 alternativeLayout={true}
                 key="overlay"
+                stereoIn={stereoIn}
+                stereoOut={stereoOut}
+
             />
         ];
 

@@ -23,6 +23,7 @@ export interface AddressbookRef extends AddressbookActions {
     reset: () => void;
     addressbook: AddressbookState;
     withReason: <T>(reason: string, fn: () => T) => T;
+    wantsStereo: (uri: string) => boolean;
     adoptsDisplayName: (contact: any, displayName: string, senderUri: string) => boolean;
 }
 
@@ -30,6 +31,7 @@ export interface AddressbookContextValue {
     addressbook: AddressbookState;
     actions: AddressbookActions;
     lookup: (input: LookupInput) => Contact;
+    wantsStereo: (uri: string) => boolean;
     rules: Rules;
     onError: (callback: (err: any) => void) => (() => void);
 }

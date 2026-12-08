@@ -30,7 +30,12 @@ const ConferenceHeader = (props) => {
                 <Timer startTime={props.call._startTime} />
                 &nbsp;&mdash;&nbsp;
                 <i className="fa fa-users"></i> {participantCount} participant{participantCount > 1 ? 's' : ''}
-		&nbsp;{props.callQuality}
+                &nbsp;{props.callQuality}
+                {props.call.stereo &&
+                    <span title="Joined in stereo: Opus full band 48 kHz, no echo cancellation">
+                        &nbsp;&mdash;&nbsp;<i className="fa fa-headphones"></i> Stereo
+                    </span>
+                }
             </span>
         );
 

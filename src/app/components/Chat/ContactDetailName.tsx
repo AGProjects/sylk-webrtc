@@ -73,7 +73,7 @@ const ContactDetailName = ({ contact, formContact, editContact, onChange, onSubm
                         onChange={(e) => onChange(e.target.value)}
                         InputProps={{
                             classes: { root: classes.inputh3 },
-                            disableUnderline: true,
+                            disableUnderline: true
                         }}
                         InputLabelProps={{
                             classes: { root: classes.label }

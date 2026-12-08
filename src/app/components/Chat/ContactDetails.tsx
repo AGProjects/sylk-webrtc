@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, forwardRef, useCallback, useImperativeHandle } from 'react';
 
-import { Paper } from '@material-ui/core';
+import { Paper, FormControlLabel, Switch } from '@material-ui/core';
 import { Alert, AlertTitle } from '@material-ui/lab';
 import { makeStyles, Theme } from '@material-ui/core/styles';
 
@@ -10,7 +10,8 @@ import ContactDetailName from './ContactDetailName';
 import ContactDetailUriList from './ContactDetailUriList';
 import ContactDetailGroups, { GroupsForm, groupsOf, groupsChanged } from './ContactDetailGroups';
 
-import { useAddressbook } from '../../AddressbookProvider';
+import { useAddressbook, contactWantsStereo } from '../../AddressbookProvider';
+import { usePreferences } from '../../PreferencesProvider';
 import { uniqueId } from '../../utils';
 
 import { Contact, ContactURI } from '../../types/Contact';
@@ -39,6 +40,25 @@ const useStyles = makeStyles((theme: Theme) => ({
         color: '#a94442',
         fontFamily: 'inherit',
         fontSize: '14px'
+    },
+    stereoPaper: {
+        marginTop: 0,
+        marginBottom: 20,
+        margin: theme.spacing(1),
+        padding: theme.spacing(1, 2)
+    },
+    stereo: {
+        '& .MuiTypography-root': { fontFamily: 'inherit', fontSize: '14px' }
+    },
+    stereoNote: {
+        color: '#777',
+        fontSize: '12px',
+        paddingBottom: theme.spacing(0.5)
+    },
+    stereoValue: {
+        fontFamily: 'inherit',
+        fontSize: '14px',
+        padding: theme.spacing(0.5, 0)
     }
 }));
 
@@ -58,6 +78,11 @@ const ContactDetails = forwardRef<{ save: () => Promise<boolean> }, ContactDetai
         const [error, setError] = useState(null);
         const [showDeleteModel, setShowDeleteModel] = useState(false);
         const { addressbook, actions, onError: onContextError }: AddressbookContext = useAddressbook();
+        const { preferences } = usePreferences();
+
+        const savedStereo = contactWantsStereo(contact);
+        const [formStereo, setFormStereo] = useState(savedStereo);
+
         const classes = useStyles();
 
         const onServer = !contact._isNew && addressbook.contactIds.has(contact.id);
@@ -72,15 +97,20 @@ const ContactDetails = forwardRef<{ save: () => Promise<boolean> }, ContactDetai
             const urisChanged = JSON.stringify(normalize(urisToSave)) !== JSON.stringify(normalize(contact.uris));
             const nameChanged = formContact.name !== contact.name;
             const groupsDirty = onServer && groupsChanged(formGroups, savedGroups);
+            const stereoChanged = Boolean(preferences.enableStereo) && formStereo !== savedStereo;
 
-            if (!urisChanged && !nameChanged && !groupsDirty) {
+            if (!urisChanged && !nameChanged && !groupsDirty && !stereoChanged) {
                 setError('');
                 setFormContact(initFormContact(contact));
                 setFormGroups(savedGroups);
+                setFormStereo(savedStereo);
                 return Promise.resolve(false);
             }
-            const saveContact = (urisChanged || nameChanged)
-                ? actions.update({ ...formContact, uris: urisToSave })
+            const attributes = stereoChanged
+                ? { ...(contact.attributes || {}), stereo: formStereo ? 'true' : 'false' }
+                : contact.attributes;
+            const saveContact = (urisChanged || nameChanged || stereoChanged)
+                ? actions.update({ ...formContact, uris: urisToSave, attributes })
                 : Promise.resolve();
             return saveContact
                 .then(() => groupsDirty ? actions.setGroups(contact.id, formGroups.keys, formGroups.newNames) : undefined)
@@ -92,7 +122,7 @@ const ContactDetails = forwardRef<{ save: () => Promise<boolean> }, ContactDetai
                     setError({ id: contact.id, error: err?.message || String(err) });
                     return true;
                 });
-        }, [formContact, formGroups, savedGroups, onServer, contact, actions]);
+        }, [formContact, formGroups, savedGroups, onServer, contact, actions, formStereo, savedStereo, preferences.enableStereo]);
 
         useImperativeHandle(ref, () => ({
             save: handleSave
@@ -116,6 +146,12 @@ const ContactDetails = forwardRef<{ save: () => Promise<boolean> }, ContactDetai
                 setFormGroups(savedGroups);
             }
         }, [savedGroups, editContact]);
+
+        useEffect(() => {
+            if (!editContact) {
+                setFormStereo(savedStereo);
+            }
+        }, [savedStereo, editContact]);
 
         useEffect(() => {
             if (!editContact) {
@@ -176,6 +212,35 @@ const ContactDetails = forwardRef<{ save: () => Promise<boolean> }, ContactDetai
                         value={formGroups}
                         onChange={setFormGroups}
                     />
+                }
+                {preferences.enableStereo && (editContact || savedStereo) &&
+                    <Paper elevation={0} className={classes.stereoPaper}>
+                        {editContact ? (
+                            <React.Fragment>
+                                <FormControlLabel
+                                    className={classes.stereo}
+                                    control={
+                                        <Switch
+                                            color="primary"
+                                            checked={formStereo}
+                                            onChange={(e) => setFormStereo(e.target.checked)}
+                                            inputProps={{ 'aria-label': 'stereo calls' }}
+                                        />
+                                    }
+                                    label="Enable stereo calls"
+                                    labelPlacement="start"
+                                    style={{ width: '100%', justifyContent: 'space-between', margin: 0, marginRight: -12, fontFamily: 'inherit' }}
+                                />
+                                <div className={classes.stereoNote}>
+                                    Calls to this contact are made in stereo without asking (Opus stereo, no echo cancellation: use a headset).
+                                </div>
+                            </React.Fragment>
+                        ) : (
+                                <div className={classes.stereoValue}>
+                                    <i className="fa fa-headphones fa-fw" /> Calls to this contact start in stereo
+                                </div>
+                            )}
+                    </Paper>
                 }
                 {editContact &&
                     <div style={{ display: 'flex', justifyContent: 'center', marginTop: 16, marginLeft: 8, marginRight: 8}}>

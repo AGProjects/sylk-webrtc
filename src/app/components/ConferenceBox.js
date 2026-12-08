@@ -221,7 +221,9 @@ class ConferenceBox extends React.Component {
 
     componentDidMount() {
         for (let p of this.state.participants) {
-            p.attach();
+            if (p.type !== 'sip') {
+                p.attach();
+            }
         }
         for (let p of this.props.call.participants) {
             if (p.type === 'bridge') this.attachBridge(p);

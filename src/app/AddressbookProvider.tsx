@@ -27,6 +27,11 @@ const DEBUG = debug('blinkrtc:AddressBookProvider');
 
 export const AddressbookContext = createContext<AddressbookContextValue | null>(null);
 
+export const contactWantsStereo = (contact?: Contact | null): boolean => {
+    const value = (contact as any)?.attributes?.stereo;
+    return value === true || value === 'true';
+};
+
 const emptyAddressbook = (rules: ReturnType<typeof createAccountRules>): AddressbookState =>
     ({ contacts: new ContactIndex<Contact>(rules), groups: [], contactIds: new Set() });
 
@@ -422,6 +427,9 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
             return addressbook.contacts.best(uri) ?? createContact(uri, name);
         }, [addressbook]);
 
+        const wantsStereo = useCallback((uri: string): boolean =>
+            contactWantsStereo(addressbook.contacts.best(uri)), [addressbook]);
+
         const reset = useCallback(() => {
             setAddressbook(emptyAddressbook(rules));
             avatars.clear();
@@ -438,8 +446,9 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
             actions: { reload: addressbookDataLoaded, add: addContact, delete: deleteContact, update: updateContact, setAvatar, setGroups: setContactGroups, reset },
             lookup,
             rules,
-            onError: subscribeFailed
-        }), [addressbook, addressbookDataLoaded, addContact, deleteContact, updateContact, setContactGroups, reset, lookup, rules, subscribeFailed, setAvatar]);
+            onError: subscribeFailed,
+            wantsStereo
+        }), [addressbook, addressbookDataLoaded, addContact, deleteContact, updateContact, setContactGroups, reset, lookup, rules, subscribeFailed, setAvatar, wantsStereo]);
 
         useImperativeHandle(ref, () => ({
             reset,
@@ -453,8 +462,9 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
             lookup,
             withReason,
             adoptsDisplayName: (contact: any, displayName: string, senderUri: string): boolean =>
-                contactPayload.adoptsDisplayName(contact, displayName, senderUri, rules)
-        }), [addressbook, addressbookDataLoaded, addContact, deleteContact, updateContact, setContactGroups, reset, lookup, rules, setAvatar]);
+                contactPayload.adoptsDisplayName(contact, displayName, senderUri, rules),
+            wantsStereo
+        }), [addressbook, addressbookDataLoaded, addContact, deleteContact, updateContact, setContactGroups, reset, lookup, rules, setAvatar, wantsStereo]);
         return (
             <AddressbookContext.Provider value={contextValue}>
                 {children}

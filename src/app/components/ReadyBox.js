@@ -3,7 +3,7 @@
 const React = require('react');
 const PropTypes = require('prop-types');
 const { default: clsx } = require('clsx');
-const { Box, Grid, Menu, MenuItem, ListItemIcon} = require('@material-ui/core');
+const { Box, Grid, Menu, MenuItem, ListItemIcon, Fade} = require('@material-ui/core');
 const { InView } = require('react-intersection-observer');
 
 const ConferenceModal = require('./ConferenceModal');
@@ -74,7 +74,8 @@ class ReadyBox extends React.Component {
             sticky: false,
             height: utils.getWindowHeight() - 50,
             callMenuAnchor: null,
-            placeholderIdx: 0
+            placeholderIdx: 0,
+            hintsReady: false
         };
         this.stickyTopRef = React.createRef();
 
@@ -104,12 +105,14 @@ class ReadyBox extends React.Component {
                 this.setState(s => ({ placeholderIdx: s.placeholderIdx + 1 }));
             }
         }, 4000);
+        this.hintsTimer = setTimeout(() => this.setState({ hintsReady: true }), 800);
     }
 
     componentWillUnmount() {
         this.observer.unobserve(this.stickyTopRef.current);
         window.removeEventListener('resize', this.handleResize);
         clearInterval(this.placeholderTimer);
+        clearTimeout(this.hintsTimer);
     }
 
     getTargetUri() {
@@ -277,8 +280,10 @@ class ReadyBox extends React.Component {
         const placeholders = getPlaceholders(defaultDomain, testTargets);
         const placeholder = placeholders[this.state.placeholderIdx % placeholders.length];
 
-        const showHints = this.state.targetUri.length === 0 && history.length === 0 && testTargets.length > 0;
-
+        const showHints = this.state.hintsReady
+            && this.state.targetUri.length === 0
+            && history.length === 0
+            && testTargets.length > 0;
         return (
             <div>
                 <div className="cover-container">
@@ -305,7 +310,7 @@ class ReadyBox extends React.Component {
                                 </div>
                             </div>
                         </div>
-                        {showHints && (
+                        <Fade in={showHints} unmountOnExit>
                             <div className="alert alert-info center-block" style={{ maxWidth: '60%' }}>
                                 <strong>Not sure who to call? Try a test call:</strong>
                                 <Box display="flex" justifyContent="center" flexWrap="wrap" mt={1.5} style={{ gap: 10 }}>
@@ -321,7 +326,7 @@ class ReadyBox extends React.Component {
                                     ))}
                                 </Box>
                             </div>
-                        )}
+                        </Fade>
                         <div className="extra-shadow"></div>
                         <HistoryTileBox>
                             { tileItems.map((historyItem, idx) => (

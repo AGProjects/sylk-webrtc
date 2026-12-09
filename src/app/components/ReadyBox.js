@@ -3,7 +3,7 @@
 const React = require('react');
 const PropTypes = require('prop-types');
 const { default: clsx } = require('clsx');
-const { Grid, Menu, MenuItem, ListItemIcon } = require('@material-ui/core');
+const { Box, Grid, Menu, MenuItem, ListItemIcon} = require('@material-ui/core');
 const { InView } = require('react-intersection-observer');
 
 const ConferenceModal = require('./ConferenceModal');
@@ -11,6 +11,7 @@ const HistoryCard = require('./HistoryCard');
 const HistoryTileBox = require('./HistoryTileBox');
 const FooterBox = require('./FooterBox');
 const URIInput = require('./URIInput');
+const { Button } = require('../MaterialUIAsBootstrap');
 const config = require('../config');
 const utils = require('../utils');
 const { AddressbookContext } = require('../AddressbookProvider');
@@ -37,6 +38,31 @@ function uniqueMixedArray(arr, objectFilterSet = new Set()) {
     return result;
 }
 
+const getPlaceholders = (domain, testTargets) => [
+    'Name, e.g. Alice',
+    `Address, e.g. alice@${domain}`,
+    // 'Phone number, e.g. +31612345678',
+    ...testTargets.map(t => `Type "${t.uri.split('@')[0]}" to ${t.name.toLowerCase()}`)
+];
+
+const DEFAULT_TEST_TARGETS = [
+    { uri: '3333', name: 'Test microphone' },
+    { uri: '4444', name: 'Test video' }
+];
+
+const ICONS = ['fa-microphone', 'fa-play'];
+
+const hasTag = (t, tag) => Array.isArray(t.tags)
+    ? t.tags.includes(tag)
+    : String(t.tags || '').split(',').map(s => s.trim()).includes(tag);
+
+const getTestTargets = () => {
+    if (!Array.isArray(config.testNumbers)) {
+        return DEFAULT_TEST_TARGETS;
+    }
+    return config.testNumbers.filter(t => t?.uri && !hasTag(t, 'support'));
+};
+
 class ReadyBox extends React.Component {
     static contextType = AddressbookContext;
 
@@ -47,7 +73,8 @@ class ReadyBox extends React.Component {
             showConferenceModal: false,
             sticky: false,
             height: utils.getWindowHeight() - 50,
-            callMenuAnchor: null
+            callMenuAnchor: null,
+            placeholderIdx: 0
         };
         this.stickyTopRef = React.createRef();
 
@@ -72,11 +99,17 @@ class ReadyBox extends React.Component {
         }, { threshold: [1] });
         this.observer.observe(this.stickyTopRef.current);
         window.addEventListener('resize', this.handleResize);
+        this.placeholderTimer = setInterval(() => {
+            if (this.state.targetUri.length === 0) {
+                this.setState(s => ({ placeholderIdx: s.placeholderIdx + 1 }));
+            }
+        }, 4000);
     }
 
     componentWillUnmount() {
         this.observer.unobserve(this.stickyTopRef.current);
         window.removeEventListener('resize', this.handleResize);
+        clearInterval(this.placeholderTimer);
     }
 
     getTargetUri() {
@@ -217,6 +250,14 @@ class ReadyBox extends React.Component {
 
         const history = uniqueMixedArray(combinedHistory, contactObjectSet);
 
+
+        const defaultDomain = this.props.account.id.substring(this.props.account.id.indexOf('@') + 1);
+        const testTargets = getTestTargets();
+        const placeholders = getPlaceholders(defaultDomain, testTargets);
+        const placeholder = placeholders[this.state.placeholderIdx % placeholders.length];
+
+        const showHints = this.state.targetUri.length === 0 && history.length === 0 && testTargets.length > 0;
+
         return (
             <div>
                 <div className="cover-container">
@@ -230,7 +271,7 @@ class ReadyBox extends React.Component {
                                     onChange={this.handleTargetChange}
                                     onSelect={this.handleTargetSelect}
                                     autoFocus={!/Mobi|Android/i.test(navigator.userAgent) || true}
-                                    placeholder="Eg. alice@sip2sip.info or 3333"
+                                    placeholder={placeholder}
                                 />
                                 <div className="form-group">
                                     <button aria-label="Start an audio call" title="Audio call" type="button" className={classes} disabled={this.state.targetUri.length === 0 || this.props.noConnection} onClick={this.handleAudioCall}><i className="fa fa-phone"></i></button>
@@ -243,6 +284,23 @@ class ReadyBox extends React.Component {
                                 </div>
                             </div>
                         </div>
+                        {showHints && (
+                            <div className="alert alert-info center-block" style={{ maxWidth: '60%' }}>
+                                <strong>Not sure who to call? Try a test call:</strong>
+                                <Box display="flex" justifyContent="center" flexWrap="wrap" mt={1.5} style={{ gap: 10 }}>
+                                    {testTargets.map((target, idx) => (
+                                        <Button
+                                            key={target.uri}
+                                            variant="contained"
+                                            title={target.uri}
+                                            onClick={() => this.handleTargetChange(target.uri)}
+                                        >
+                                            <i className={`fa ${ICONS[idx % ICONS.length]}`} style={{ marginRight: 8 }} /> {target.name || target.uri}
+                                        </Button>
+                                    ))}
+                                </Box>
+                            </div>
+                        )}
                         <div className="extra-shadow"></div>
                         <HistoryTileBox>
                             {this.props.serverHistory.filter(historyItem => historyItem.remoteParty.startsWith(this.state.targetUri)).map((historyItem, idx) =>

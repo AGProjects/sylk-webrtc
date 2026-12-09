@@ -6,7 +6,7 @@ const { Queue } = require('./utils/Queue');
 const { default: VideoPresenceDetector } = require('./utils/VideoPresenceDetector');
 const { EventEmitter } = require('events');
 const { resumableDownload } = require('./utils/resumableFetch');
-
+const supportedMessages = require('./utils/supportedMessages');
 const { default: parse } = require('html-react-parser');
 const linkifyUrls = require('linkify-urls');
 
@@ -332,3 +332,6 @@ exports.resumableDownload = resumableDownload;
 exports.VideoPresenceDetector = VideoPresenceDetector;
 exports.stereoAudioConstraints = stereoAudioConstraints;
 exports.setCallCapture = setCallCapture;
+exports.isDisplayable = supportedMessages.isDisplayable;
+exports.isStorable = supportedMessages.isStorable;
+exports.countsAsUnread = supportedMessages.countsAsUnread;

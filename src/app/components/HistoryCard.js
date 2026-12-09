@@ -90,7 +90,13 @@ const HistoryCard = (props) => {
         });
     }
 
-    let duration = Duration.fromObject({ seconds: props.historyItem.duration }).toFormat('hh:mm:ss');
+    const raw = props.historyItem.duration;
+    const seconds = raw == null || raw === '' ? NaN : Number(raw);
+
+    let duration = Number.isFinite(seconds) && seconds >= 0
+        ? Duration.fromObject({ seconds }).shiftTo('hours', 'minutes', 'seconds').toFormat('hh:mm:ss')
+        : '';
+
     if (props.historyItem.direction === 'received' && props.historyItem.duration === 0) {
         duration = 'missed';
     }
@@ -99,10 +105,13 @@ const HistoryCard = (props) => {
 
     const name = isConference ? `Conference: ${contact.name.replace(`@${defaultConferenceDomain}`, '')}` : contact.name;
 
-    const date = DateTime.fromFormat(
-        `${props.historyItem.startTime} ${props.historyItem.timezone}`,
-        "yyyy-MM-dd' 'HH:mm:ss z"
-    ).toFormat('yyyy MM dd HH:mm:ss');
+    const { startTime, timezone } = props.historyItem;
+
+    const parsed = startTime && timezone
+        ? DateTime.fromFormat(`${startTime} ${timezone}`, "yyyy-MM-dd' 'HH:mm:ss z")
+        : null;
+
+    const date = parsed?.isValid ? parsed.toFormat('yyyy MM dd HH:mm:ss') : '';
 
     return (
         <Card
@@ -112,7 +121,7 @@ const HistoryCard = (props) => {
         >
             <div className={classes.column}>
                 <CardContent className={classes.content}>
-                    <Typography noWrap className={classes.mainHeading} variant="h5">{name} ({duration})</Typography>
+                    <Typography noWrap className={classes.mainHeading} variant="h5">{name} {duration && <span>({duration})</span>}</Typography>
                     <Typography className={classes.biggerFont} variant="subtitle1" color="textSecondary">
                         <strong><i className={directionIcon}></i></strong>&nbsp;{date}
                     </Typography>

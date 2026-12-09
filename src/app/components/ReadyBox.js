@@ -250,6 +250,27 @@ class ReadyBox extends React.Component {
 
         const history = uniqueMixedArray(combinedHistory, contactObjectSet);
 
+        const hasServerHistory = this.props.serverHistory.length > 0;
+
+        const localHistoryItems = (this.props.history || [])
+        .filter(uri => typeof uri === 'string')
+        .slice(0, 9)
+        .map(uri => {
+            const contact = this.context.lookup(uri);
+            return {
+                remoteParty: uri,
+                displayName: '',
+                local: true
+            };
+        });
+
+        const sourceItems = config.useServerCallHistory
+            ? this.props.serverHistory
+            : localHistoryItems;
+
+        const tileItems = sourceItems.filter(historyItem =>
+            historyItem.remoteParty.startsWith(this.state.targetUri)
+        );
 
         const defaultDomain = this.props.account.id.substring(this.props.account.id.indexOf('@') + 1);
         const testTargets = getTestTargets();
@@ -303,8 +324,7 @@ class ReadyBox extends React.Component {
                         )}
                         <div className="extra-shadow"></div>
                         <HistoryTileBox>
-                            {this.props.serverHistory.filter(historyItem => historyItem.remoteParty.startsWith(this.state.targetUri)).map((historyItem, idx) =>
-                            (
+                            { tileItems.map((historyItem, idx) => (
                                 <Grid item md={4} sm={6} xs={12} key={idx}>
                                     <InView threshold={0.01}>
                                         {({ inView, ref, entry }) => (

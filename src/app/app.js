@@ -128,6 +128,7 @@ class Blink extends React.Component {
             storageLoadEmpty: false,
             domain: null,
             callStereo: false,
+            failureReason: null,
             // Incoming "please share your screen" prompt. callId pins it
             // to the call it arrived on, so an answer can never be sent
             // on a different call the user has since started.
@@ -248,7 +249,6 @@ class Blink extends React.Component {
         this.savedConferenceState = null;
         this.wasConnected = false;
         this.loggingOut = false;
-        this.failureReason = null;
         this.messagesSynced = false;
         this.addressbookReady = false;
         this.addingContacts = new Set();
@@ -703,7 +703,7 @@ class Blink extends React.Component {
 
                 let callSuccesfull = false;
                 let reason = data.reason;
-                if (!reason || reason.match(/200/)) {
+                if (!reason || reason.match(/200/) || reason.match(/^Hung up by/i)) {
                     reason = 'Hangup';
                     callSuccesfull = true;
                 } else if (reason.match(/403/)) {
@@ -732,10 +732,11 @@ class Blink extends React.Component {
                     this._notificationCenter.postSystemNotification('Call Terminated', { body: reason, timeout: callSuccesfull ? 5 : 10 });
                 }
                 let resetTargetUri = callSuccesfull || config.useServerCallHistory;
+                let failureReason = null;
                 if (this.state.mode === MODE_GUEST_CALL || this.state.mode === MODE_GUEST_CONFERENCE) {
                     if (callSuccesfull === false) {
                         resetTargetUri = false;
-                        this.failureReason = reason;
+                        failureReason = reason;
                     }
                     this.entryPath = '/ready';
                 }
@@ -746,7 +747,8 @@ class Blink extends React.Component {
                     inboundCall: null,
                     localMedia: null,
                     generatedVideoTrack: false,
-                    previousTargetUri: this.state.targetUri
+                    previousTargetUri: this.state.targetUri,
+                    failureReason: failureReason
                 });
                 this.savedConferenceState = null;
                 // A pending screen-share prompt dies with the call it
@@ -2921,7 +2923,7 @@ class Blink extends React.Component {
             <CallCompleteBox
                 wasCall={this.state.mode === MODE_GUEST_CALL}
                 targetUri={this.state.targetUri || this.state.previousTargetUri}
-                failureReason={this.failureReason}
+                failureReason={this.state.failureReason}
                 retryHandler={this.handleRetry}
             />
         )
@@ -3126,7 +3128,6 @@ class Blink extends React.Component {
                 }
                 this.addressbookRef.current?.reset();
                 this.isRetry = false;
-                this.failureReason = null;
                 this.messagesSynced = false;
                 this.addressbookReady = false;
                 this.addingContacts.clear();

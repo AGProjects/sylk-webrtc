@@ -11,15 +11,15 @@ const CallCompleteBox = (props) => {
     const isCall = props.wasCall;
     const callOrConference = isCall ? 'call' : 'conference';
     const callOrJoin = isCall ? 'Call' : 'Join';
-
     return (
         <div className="cover-container">
             <div className="inner cover" >
                 <Logo />
-                {props.failureReason === ''
+                {props.failureReason
                     ?
                     <div>
-                        <p className="lead">The {props.wasCall === true ? 'call' : 'conference'} cannot be completed at this moment.<br /> The reason was: <tt>{props.failureReason}</tt></p>
+                        <p className="lead">The {props.wasCall === true ? 'call' : 'conference'} cannot be completed at this moment.</p>
+                        <p>Reason: <tt>{props.failureReason}</tt></p>
                         <button className="btn btn-primary btn-lg" onClick={props.retryHandler}>Try again</button>
                     </div>
                     :

@@ -441,7 +441,7 @@ const Chat = (props) => {
                 }
                 return;
             }
-
+            if (!utils.isDisplayable(message)) return;
             let oldMessages = Object.assign({}, messagesRef.current);
             let hasId = false;
             if (!oldMessages[message.sender.uri]) {
@@ -490,6 +490,7 @@ const Chat = (props) => {
             if (message.contentType === 'text/pgp-private-key') {
                 return;
             }
+            if (!utils.isDisplayable(message)) return;
             const oldMessages = Object.assign({}, messagesRef.current);
             if (!oldMessages[message.receiver]) {
                 oldMessages[message.receiver] = [];
@@ -527,6 +528,7 @@ const Chat = (props) => {
                 continue;
             }
 
+            if (!utils.isDisplayable(message)) continue;
             const senderUri = message.sender.uri;
             const receiver = message.receiver;
             let key = receiver;

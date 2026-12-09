@@ -8,7 +8,7 @@ const debug = require('debug');
 const { locationSharing: sylkLocationSharing } = require('sylkrtc');
 
 const electronStorage = require('./electronStorage');
-const { Queue } = require('./utils');
+const { Queue, isStorable } = require('./utils');
 const { applyLocationEvent } = require('./locationTrail');
 const locationSharing = require('./locationSharing');
 
@@ -114,6 +114,44 @@ function migrateMetadataMessages(account) {
     });
 }
 
+function isStorableJson(raw) {
+    try {
+        return isStorable(JSON.parse(raw, _parseDates));
+    } catch (e) {
+        return true;
+    }
+}
+
+function removeUnsupportedFromConversation(target, key) {
+    return target.getItem(key).then(stored => {
+        if (!stored) return;
+
+        const kept = stored.filter(raw => {
+            if (isStorableJson(raw)) return true;
+            const message = JSON.parse(raw, _parseDates);
+            DEBUG('Removing unsupported stored message id=%s type=%s conversation=%s', message.id, message.contentType, key);
+            return false;
+        });
+        if (kept.length === stored.length) return;
+
+        return kept.length === 0 ? target.removeItem(key) : target.setItem(key, kept);
+    });
+}
+
+function cleanUnsupportedMessages(account) {
+    const target = store;
+    const flag = `unsupported_cleaned-${account}`;
+
+    return mainStorage.get(flag).then(done => {
+        if (done === true || target === null) return;
+
+        return Queue.enqueue(() => target.keys().then(keys =>
+            Promise.all((keys || []).map(key => removeUnsupportedFromConversation(target, key)))
+        ))
+            .then(() => mainStorage.set(flag, true))
+            .catch(error => DEBUG('Cleanup error: %o', error));
+    });
+}
 
 function initialize(account, electronStore, electron = false) {
     DEBUG('Message store init');
@@ -142,7 +180,7 @@ function initialize(account, electronStore, electron = false) {
             locationStore = new electronStorage(electronStore, { debug: DEBUG });
             locationStore.init(account, 'location');
         }
-        migrateMetadataMessages(account);
+        migrateMetadataMessages(account).then(() => cleanUnsupportedMessages(account));
     }
 }
 
@@ -247,6 +285,11 @@ function addMetadata(message) {
 
 function add(message) {
     if (store === null) return Promise.resolve([]);
+
+    if (!isStorable(message)) {
+        DEBUG('Unsupported contentType, not storing: %s', message.contentType);
+        return Promise.resolve();
+    }
 
     let contact = message.receiver;
     if (message.state === 'received') {

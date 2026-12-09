@@ -1924,6 +1924,8 @@ class Blink extends React.Component {
         }
 
         storage.set(`lastMessageId-${this.state.accountId}`, message.id);
+        if (!utils.isStorable(message)) return;
+
         messageStorage.add(message);
 
         if (this.addressbookRef.current?.addressbook.contacts.has(message.sender.uri)) {
@@ -2134,84 +2136,27 @@ class Blink extends React.Component {
     }
 
     calculateUnreadMessages(messages) {
-        if (this.unreadTimer !== null) {
-            clearTimeout(this.unreadTimer);
-        }
+        clearTimeout(this.unreadTimer);
         this.unreadTimer = setTimeout(() => {
-            let counter = 0;
-            const counts = {
-                storage: {},
-                account: {},
-                call: {}
-            };
+            const accountMessages = this.state.account?.messages || [];
+            const allMessages = [...Object.values(messages || {}).flat(), ...accountMessages];
 
-            function increment(group, type) {
-                counts[group][type] = (counts[group][type] || 0) + 1;
-            }
+            const unreadById = new Map();
+            allMessages
+                .filter(utils.countsAsUnread)
+                .forEach(message => unreadById.set(message.id, message));
+            const unread = [...unreadById.values()];
 
-            for (let key of Object.keys(messages)) {
-                for (let message of messages[key]) {
-                    if (message.state === 'received'
-                        && message.dispositionState !== 'displayed'
-                        && message.dispositionNotification.indexOf('display') !== -1
-                        && !message.content.startsWith('?OTRv')
-                    ) {
-                        increment('storage', message.contentType);
-                        counter++;
-                    }
-                }
-            }
-            for (let message of this.state.account.messages) {
-                if (message.state === 'received'
-                    && message.dispositionState !== 'displayed'
-                    && message.dispositionNotification.indexOf('display') !== -1
-                    && message.contentType !== 'application/sylk-message-metadata'
-                    && message.contentType !== 'application/blink-call-detail-record'
-                    && !sylkLocationSharing.isLocationSharing(message.contentType)
-                    && !message.content.startsWith('?OTRv')
-                ) {
-                    increment('account', message.contentType);
-                    counter++;
-                }
-            }
-            let callCounter = 0;
-            if (this.state.currentCall !== null) {
-                for (let key of Object.keys(messages)) {
-                    for (let message of messages[key]) {
-                        if (message.state === 'received'
-                            && message.dispositionState !== 'displayed'
-                            && message.dispositionNotification.indexOf('display') !== -1
-                            && !message.content.startsWith('?OTRv')
-                            && message.sender.uri === this.state.currentCall.remoteIdentity.uri
-                        ) {
-                            increment('call', message.contentType);
-                            callCounter++;
-                        }
-                    }
-                }
-                for (let message of this.state.account.messages) {
-                    if (message.state === 'received'
-                        && message.dispositionState !== 'displayed'
-                        && message.dispositionNotification.indexOf('display') !== -1
-                        && !message.content.startsWith('?OTRv')
-                        && message.contentType !== 'application/sylk-message-metadata'
-                        && message.contentType !== 'application/blink-call-detail-record'
-                        && !sylkLocationSharing.isLocationSharing(message.contentType)
-                        && message.sender.uri === this.state.currentCall.remoteIdentity.uri
-                    ) {
-                        increment('call', message.contentType);
-                        callCounter++;
-                    }
-                }
+            const callUri = this.state.currentCall?.remoteIdentity?.uri;
+            const unreadCallMessages = callUri
+                ? unread.filter(message => message.sender?.uri === callUri).length
+                : 0;
+            DEBUG('There are %s unread messages (%s in current call)', unread.length, unreadCallMessages);
+            this.setState({ unreadMessages: unread.length, unreadCallMessages });
 
-            }
-            this.setState({ unreadMessages: counter, unreadCallMessages: callCounter });
-            DEBUG('There are %s unread messages', counter);
-            DEBUG('The types are %O', counts);
             if (this.shouldUseHashRouting) {
-                const ipcRenderer = window.require('electron').ipcRenderer;
-                counter = counter === 0 ? null : counter;
-                ipcRenderer.send('update-badge', counter);
+                const { ipcRenderer } = window.require('electron');
+                ipcRenderer.send('update-badge', unread.length === 0 ? null : unread.length);
             }
             this.unreadTimer = null;
         }, 500);
@@ -2269,6 +2214,8 @@ class Blink extends React.Component {
                 }));
                 continue;
             }
+            if (!utils.isStorable(fetchedMessage)) return;
+
             let message = Object.assign({}, fetchedMessage);
 
             promises.push(messageStorage.add(fetchedMessage));

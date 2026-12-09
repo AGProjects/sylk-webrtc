@@ -23,6 +23,7 @@ const LocationMessage = require('./LocationMessage').default;
 const CallMessage = require('./CallMessage').default;
 
 const { useHasChanged, usePrevious } = require('../../hooks');
+const { isDisplayable } = require('../../utils');
 const fileTransferUtils = require('../../fileTransferUtils');
 
 const DEBUG = debug('blinkrtc:MessageList');
@@ -141,12 +142,7 @@ const MessageList = ({
         let timestamp = null;
 
 
-        const entries = messages.filter((message) => {
-            if (message.contentType === 'text/pgp-public-key-imported') {
-                return false;
-            }
-            return !message.content?.startsWith('?OTRv');
-        }).map((message) => {
+        const entries = messages.filter(isDisplayable).map((message) => {
             let continues = false;
             if (prevMessage !== null && prevMessage.sender.uri === message.sender.uri) {
                 continues = true;

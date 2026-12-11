@@ -36,8 +36,6 @@ const { useConfig } = require('../ConfigProvider')
 
 const DEBUG = debug('blinkrtc:Chat');
 
-const { isNodeEmitter } = require('../utils');
-
 const endedLocationSessions = new Set();
 
 function enrichWithMetadata(message) {
@@ -670,7 +668,7 @@ const Chat = (props) => {
                 const metadata = editMessage.metadata?.find(m => m.action === 'label');
                 if (metadata?.value !== content) {
                     fileTransferUtils.sendMetadata(props.account, editMessage.id, selectedContact.defaultUri.uri, content, () => {
-                        if (isNodeEmitter(editMessage)) {
+                        if (utils.isNodeEmitter(editMessage)) {
                             const oldMessages = cloneDeep(messagesRef.current);
                             const key = editMessage.receiver;
                             const idx = oldMessages[key]?.findIndex(m => m.id === editMessage.id);

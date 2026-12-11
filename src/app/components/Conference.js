@@ -88,6 +88,7 @@ class Conference extends React.Component {
                         saveState={this.props.saveState}
                         getSavedState={this.props.getSavedState}
                         switchStereo={this.props.switchStereo}
+                        stereo={this.props.stereo}
                     />
                 );
             } else {

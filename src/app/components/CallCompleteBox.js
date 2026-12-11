@@ -19,7 +19,7 @@ const CallCompleteBox = (props) => {
                     ?
                     <div>
                         <p className="lead">The {props.wasCall === true ? 'call' : 'conference'} cannot be completed at this moment.</p>
-                        <p>Reason: <tt>{props.failureReason}</tt></p>
+                        <p className="lead">Reason: <tt>{props.failureReason}</tt></p>
                         <button className="btn btn-primary btn-lg" onClick={props.retryHandler}>Try again</button>
                     </div>
                     :

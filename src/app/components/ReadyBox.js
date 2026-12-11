@@ -3,8 +3,9 @@
 const React = require('react');
 const PropTypes = require('prop-types');
 const { default: clsx } = require('clsx');
-const { Box, Grid, Menu, MenuItem, ListItemIcon, Fade} = require('@material-ui/core');
+const { Box, Grid, Menu, MenuItem, ListItemIcon, Fade, IconButton} = require('@material-ui/core');
 const { InView } = require('react-intersection-observer');
+const CloseIcon = require('@material-ui/icons/Close').default;
 
 const ConferenceModal = require('./ConferenceModal');
 const HistoryCard = require('./HistoryCard');
@@ -12,6 +13,7 @@ const HistoryTileBox = require('./HistoryTileBox');
 const FooterBox = require('./FooterBox');
 const URIInput = require('./URIInput');
 const { Button } = require('../MaterialUIAsBootstrap');
+const storage = require('../storage');
 const config = require('../config');
 const utils = require('../utils');
 const { AddressbookContext } = require('../AddressbookProvider');
@@ -46,8 +48,8 @@ const getPlaceholders = (domain, testTargets) => [
 ];
 
 const DEFAULT_TEST_TARGETS = [
-    { uri: '3333', name: 'Test microphone' },
-    { uri: '4444', name: 'Test video' }
+    { uri: '4444', name: 'Test microphone' },
+    { uri: '3333', name: 'Test video' }
 ];
 
 const ICONS = ['fa-microphone', 'fa-play'];
@@ -63,6 +65,8 @@ const getTestTargets = () => {
     return config.testNumbers.filter(t => t?.uri && !hasTag(t, 'support'));
 };
 
+const hintsKey = (account) => `hintsDismissed-${account.id}`;
+
 class ReadyBox extends React.Component {
     static contextType = AddressbookContext;
 
@@ -75,7 +79,7 @@ class ReadyBox extends React.Component {
             height: utils.getWindowHeight() - 50,
             callMenuAnchor: null,
             placeholderIdx: 0,
-            hintsReady: false
+            hintsDismissed: true
         };
         this.stickyTopRef = React.createRef();
 
@@ -91,6 +95,7 @@ class ReadyBox extends React.Component {
         this.openCallMenu = this.openCallMenu.bind(this);
         this.closeCallMenu = this.closeCallMenu.bind(this);
         this.handleStereoCall = this.handleStereoCall.bind(this);
+        this.dismissHints = this.dismissHints.bind(this);
         this.conference = '';
     }
 
@@ -105,7 +110,7 @@ class ReadyBox extends React.Component {
                 this.setState(s => ({ placeholderIdx: s.placeholderIdx + 1 }));
             }
         }, 4000);
-        this.hintsTimer = setTimeout(() => this.setState({ hintsReady: true }), 800);
+        this.loadHintsDismissed();
     }
 
     componentWillUnmount() {
@@ -222,6 +227,26 @@ class ReadyBox extends React.Component {
         this.setState({ height: utils.getWindowHeight() - 50 });
     }
 
+    async loadHintsDismissed() {
+        const key = hintsKey(this.props.account);
+        let dismissed = false;
+        try {
+            dismissed = Boolean(await storage.get(key));
+        } catch (e) {
+        }
+        if (!this.unmounted && key === hintsKey(this.props.account)) {
+            this.setState({ hintsDismissed: dismissed });
+        }
+    }
+
+    async dismissHints() {
+        this.setState({ hintsDismissed: true });
+        try {
+            await storage.set(hintsKey(this.props.account), true);
+        } catch (e) {
+        }
+    }
+
     render() {
         const classes = clsx({
             'btn': true,
@@ -279,11 +304,9 @@ class ReadyBox extends React.Component {
         const testTargets = getTestTargets();
         const placeholders = getPlaceholders(defaultDomain, testTargets);
         const placeholder = placeholders[this.state.placeholderIdx % placeholders.length];
+        const enabled = storage.get(`${this.props.account}_showHint`);
+        const showHints = !this.state.hintsDismissed && testTargets.length > 0;
 
-        const showHints = this.state.hintsReady
-            && this.state.targetUri.length === 0
-            && history.length === 0
-            && testTargets.length > 0;
         return (
             <div>
                 <div className="cover-container">
@@ -311,8 +334,17 @@ class ReadyBox extends React.Component {
                             </div>
                         </div>
                         <Fade in={showHints} unmountOnExit>
-                            <div className="alert alert-info center-block" style={{ maxWidth: '60%' }}>
-                                <strong>Not sure who to call? Try a test call:</strong>
+                            <div className="alert alert-info center-block" style={{ minWidth: '30%',maxWidth: '60%', position: 'relative' }}>
+                                <IconButton
+                                    size="small"
+                                    aria-label="Close"
+                                    title="Don't show this again"
+                                    onClick={this.dismissHints}
+                                    style={{ position: 'absolute', top: 8, right: 8, color: 'inherit', opacity: 0.6 }}
+                                >
+                                    <CloseIcon style={{ fontSize: 20 }} />
+                                </IconButton>
+                                <strong>Not sure who to call?</strong> Try a test call:
                                 <Box display="flex" justifyContent="center" flexWrap="wrap" mt={1.5} style={{ gap: 10 }}>
                                     {testTargets.map((target, idx) => (
                                         <Button

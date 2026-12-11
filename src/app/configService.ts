@@ -30,7 +30,7 @@ export const resolveConfigUrl = async (domain: string): Promise<string> => {
 
     const answers = data.Answer?.map((a: any) => a.data.replace(/^"|"$/g, '')) || [];
     if (!answers.length) throw new Error('No DNS TXT record found');
-    DEBUG("Got answer from DNS, config should be at: %s", answers[0])
+    DEBUG('Got answer from DNS, config should be at: %s', answers[0])
 
     return answers[0];
 };
@@ -46,11 +46,17 @@ export const getCachedConfig = async (domain: string): Promise<any> => {
 };
 
 export const fetchConfigFromUrl = async (url: string): Promise<any> => {
-    const res = await request.get(url).timeout({ response: 3000 });
+    const res = await request
+        .get(url)
+        .query({ _nocache: Date.now() })
+        .set('Cache-Control', 'no-cache, no-store, max-age=0')
+        .set('Pragma', 'no-cache')
+        .timeout({ response: 3000 });
     if (!res.ok) throw new Error(`Failed to fetch config: ${res.status}`);
+
     try {
         const data = res.body ?? JSON.parse(res.text);
-        DEBUG("Fetched config: %O", data);
+        DEBUG('Fetched config: %O', data);
         return data;
 
     } catch {

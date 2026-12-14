@@ -403,7 +403,8 @@ Call.propTypes = {
     unreadMessages: PropTypes.object,
     propagateKeyPress: PropTypes.bool,
     remoteAudio: PropTypes.object,
-    stereo: PropTypes.bool
+    stereo: PropTypes.bool,
+    stereoEnabled: PropTypes.bool
 };
 
 

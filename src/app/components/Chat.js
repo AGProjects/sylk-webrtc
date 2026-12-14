@@ -647,7 +647,7 @@ const Chat = (props) => {
 
         const uniqueUris = [...new Set(contact?.uris?.map(u => u.uri))];
         const allMsgs = uniqueUris.flatMap(uri => messages[uri] || []);
-        const filtered = allMsgs.filter(msg => !msg.content.startsWith('?OTRv') && msg.contentType !== 'application/sylk-location-sharing');
+        const filtered = allMsgs.filter(msg => utils.isDisplayable(msg) && msg.contentType !== 'application/sylk-location-sharing');
         filtered.sort((a, b) => a.timestamp - b.timestamp);
 
         return filtered;
@@ -787,18 +787,10 @@ const Chat = (props) => {
             clearTimeout(timerRef.current);
         }
         timerRef.current = setTimeout(() => {
-            let sendMark = true;
-            for (let message of messages[uri]) {
-                if (message.state === 'received'
-                    && message.dispositionState !== 'displayed'
-                    && message.dispositionNotification.indexOf('display') !== -1
-                    && message.id !== id
-                ) {
-                    sendMark = false;
-                    break;
-                }
-            }
-            if (sendMark) {
+            const hasUnread = (messages[uri] || []).some(message =>
+                message.id !== id && utils.countsAsUnread(message)
+            );
+            if (!hasUnread) {
                 if (calcUnread === uri) {
                     setCalcUnread()
                 } else {
@@ -817,7 +809,7 @@ const Chat = (props) => {
 
         const uniqueUris = [...new Set(selectedContact?.uris?.map(u => u.uri))];
         const allMsgs = uniqueUris.flatMap(uri => messages[uri] || []);
-        const filtered = allMsgs.filter(msg => !msg.content.startsWith('?OTRv'));
+        const filtered = allMsgs.filter(utils.isDisplayable);
 
         filtered.sort((a, b) => a.timestamp - b.timestamp);
 

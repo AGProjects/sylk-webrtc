@@ -42,6 +42,7 @@ const CustomContextMenu = require('../CustomContextMenu');
 const DragAndDrop = require('../DragAndDrop');
 const ContactListContact = require('./ContactListContact').default;
 const ContactGroupsBar = require('./ContactGroupsBar').default;
+const { countsAsUnread, isDisplayable } = require('../../utils');
 
 const { useAddressbook } = require('../../AddressbookProvider');
 
@@ -185,8 +186,11 @@ const ContactList = (props) => {
     const filteredMessages = props.filter ?
         Object.values(props.messages)
             .flat()
-            .filter(contact =>
-                contact.content.indexOf(props.filter) !== -1 && contact.contentType !== 'text/pgp-public-key'
+            .filter(message =>
+                isDisplayable(message)
+                && typeof message.content === 'string'
+                && message.content.indexOf(props.filter) !== -1
+                && message.contentType !== 'text/pgp-public-key'
             )
             .map(message => {
                 let uri = message.state === 'received' ? message.sender.uri : message.receiver;
@@ -227,7 +231,7 @@ const ContactList = (props) => {
             for (let i = 1; i <= msgs.length; i++) {
                 const m = msgs[msgs.length - i];
                 if (!m) continue;
-                if (typeof m.content === 'string' && m.content.startsWith('?OTRv')) continue;
+                if (!isDisplayable(m)) continue;
                 if (!orderMsg) orderMsg = m;
                 if (m.contentType === 'application/sylk-location-sharing' && m.locationEnded && !m.locationOneShot) continue;
                 labelMsg = m;
@@ -287,21 +291,11 @@ const ContactList = (props) => {
     }, [addressbook.contacts, props.messages, props.filter, props.newContacts, lookup, activeGroup]);
 
     const unreadMessages = React.useMemo(() => {
-        const tnumbers = {}
+        const counts = {}
         for (const [key, messages] of Object.entries(props.messages)) {
-            let counter = 0;
-            for (let message of messages) {
-                if (message.state === 'received'
-                    && message.dispositionState !== 'displayed'
-                    && message.dispositionNotification.indexOf('display') !== -1
-                    && !message.content.startsWith('?OTRv')
-                ) {
-                    counter++;
-                }
-            }
-            tnumbers[key] = counter;
+            counts[key] = messages.filter(countsAsUnread).length;
         }
-        return tnumbers
+        return counts;
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [props.messages, props.calcUnread]);
 

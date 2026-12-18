@@ -846,7 +846,57 @@ class Blink extends React.Component {
         }
     }
 
-    handleRegistration(accountId, password, remember) {
+    claimAccount(accountId) {
+        if (!navigator.locks) {
+            DEBUG('[tabs] Web Locks not available, skipping check for %s', accountId);
+            return Promise.resolve(true);
+        }
+        if (this.claimedAccount === accountId) {
+            DEBUG('[tabs] %s already claimed by this tab', accountId);
+            return Promise.resolve(true);
+        }
+        DEBUG('[tabs] Trying to claim %s', accountId);
+
+        return new Promise((resolve) => {
+            navigator.locks.request(`sylk-account-${accountId}`, { ifAvailable: true }, (lock) => {
+                if (!lock) {
+                    DEBUG('[tabs] %s is in use by another tab', accountId);
+                    resolve(false);
+                    return;
+                }
+                if (this.releaseAccount) {
+                    DEBUG('[tabs] Releasing previous account %s', this.claimedAccount);
+                    this.releaseAccount();
+                }
+                DEBUG('[tabs] Claimed %s', accountId);
+                this.claimedAccount = accountId;
+                resolve(true);
+
+                return new Promise((release) => {
+                    this.releaseAccount = () => {
+                        DEBUG('[tabs] Released %s', accountId);
+                        this.claimedAccount = null;
+                        this.releaseAccount = null;
+                        release();
+                    };
+                });
+            }).catch((error) => {
+                    DEBUG('[tabs] Lock request failed for %s: %o', accountId, error);
+                    resolve(true);
+                });
+        });
+    }
+
+    async handleRegistration(accountId, password, remember) {
+        if (!await this.claimAccount(accountId)) {
+            DEBUG('[tabs] Sign in blocked for %s', accountId);
+            this.setState({
+                loading: null,
+                status: { msg: 'Sign In failed: account active in another tab', level: 'warning' }
+            });
+            return;
+        }
+
         // Needed for ready event in connection
         remember = this.shouldUseHashRouting ? true : remember;
         let domain = accountId.split('@')[1];
@@ -3039,6 +3089,7 @@ class Blink extends React.Component {
                 <StatusBox
                     message={this.state.status.msg}
                     level={this.state.status.level}
+                    width="medium"
                 />
             );
         }

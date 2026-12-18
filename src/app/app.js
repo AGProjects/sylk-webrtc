@@ -1844,15 +1844,21 @@ class Blink extends React.Component {
         if (!this.state.enableMessaging || reenable) {
             DEBUG('Enable message events');
             this.setState({ enableMessaging: true });
-            // Add message events
-            this.state.account.on('incomingMessage', this.incomingMessage);
-            this.state.account.on('sendingMessage', this.sendingMessage);
-            this.state.account.on('sendingDispositionNotification', this.sendingDispositionNotification);
-            this.state.account.on('messageStateChanged', this.messageStateChanged);
-            this.state.account.on('syncConversations', this.syncConversations);
-            this.state.account.on('readConversation', this.readConversation);
-            this.state.account.on('removeConversation', this.removeConversation);
-            this.state.account.on('removeMessage', this.removeMessage);
+
+            const account = this.state.account;
+            [
+                'incomingMessage',
+                'sendingMessage',
+                'sendingDispositionNotification',
+                'messageStateChanged',
+                'syncConversations',
+                'readConversation',
+                'removeConversation',
+                'removeMessage'
+            ].forEach((event) => {
+                    account.removeListener(event, this[event]);
+                    account.on(event, this[event]);
+                });
         }
     }
 

@@ -7,6 +7,7 @@ const { default: VideoPresenceDetector } = require('./utils/VideoPresenceDetecto
 const { EventEmitter } = require('events');
 const { resumableDownload } = require('./utils/resumableFetch');
 const supportedMessages = require('./utils/supportedMessages');
+const abuseReport = require('./utils/abuseReport');
 const { default: parse } = require('html-react-parser');
 const linkifyUrls = require('linkify-urls');
 
@@ -335,3 +336,7 @@ exports.setCallCapture = setCallCapture;
 exports.isDisplayable = supportedMessages.isDisplayable;
 exports.isStorable = supportedMessages.isStorable;
 exports.countsAsUnread = supportedMessages.countsAsUnread;
+exports.buildAbuseReport = abuseReport.buildAbuseReport;
+exports.getSupportUri = abuseReport.getSupportUri;
+exports.canReportUri = abuseReport.canReportUri;
+exports.ABUSE_REASONS = abuseReport.ABUSE_REASONS;

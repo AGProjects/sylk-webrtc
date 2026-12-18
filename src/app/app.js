@@ -228,7 +228,8 @@ class Blink extends React.Component {
             'updateAddressbook',
             'onConfigReady',
             'switchConferenceStereo',
-            'callStereoChanged'
+            'callStereoChanged',
+            'publicKeyAdded'
         ].forEach((name) => {
             this[name] = this[name].bind(this);
         });
@@ -525,12 +526,7 @@ class Blink extends React.Component {
         if (addKeys) {
             this.state.account.addPGPKeys({ publicKey, privateKey });
         }
-        keyStorage.getAll().then(key =>
-            this.state.account.pgp.addPublicPGPKeys(key)
-        );
-        this.state.account.pgp.on('publicKeyAdded', (key) => {
-            keyStorage.add(key);
-        });
+        this.listenForPublicKeys();
         this.enableMessaging();
         this.loadMessages();
     }
@@ -1811,12 +1807,7 @@ class Blink extends React.Component {
             }
             this.state.account.addPGPKeys({ publicKey, privateKey });
 
-            keyStorage.getAll().then(key =>
-                this.state.account.pgp.addPublicPGPKeys(key)
-            );
-            this.state.account.pgp.on('publicKeyAdded', (key) => {
-                keyStorage.add(key);
-            });
+            this.listenForPublicKeys();
             this.setState({ showEncryptionModal: false, export: false });
             this.enableMessaging();
             this.loadMessages();
@@ -1830,16 +1821,23 @@ class Blink extends React.Component {
                 this.state.account.exportPrivateKey(password);
 
                 this.setState({ transmitKeys: true });
-                keyStorage.getAll().then(key =>
-                    this.state.account.pgp.addPublicPGPKeys(key)
-                );
-                this.state.account.pgp.on('publicKeyAdded', (key) => {
-                    keyStorage.add(key);
-                });
+                this.listenForPublicKeys();
                 this.enableMessaging();
                 this.loadMessages();
             }
         });
+    }
+
+    publicKeyAdded(key) {
+        keyStorage.add(key);
+    }
+
+    listenForPublicKeys() {
+        keyStorage.getAll().then(keys =>
+            this.state.account.pgp.addPublicPGPKeys(keys)
+        );
+        this.state.account.pgp.removeListener('publicKeyAdded', this.publicKeyAdded);
+        this.state.account.pgp.on('publicKeyAdded', this.publicKeyAdded);
     }
 
     enableMessaging(reenable = false) {
@@ -2622,13 +2620,7 @@ class Blink extends React.Component {
                                 storage.set(`pgpKeys-${this.state.accountId}`, result);
                                 this.toggleNewDeviceModal();
                                 this.setState({ loading: null, transmitKeys: true });
-
-                                keyStorage.getAll().then(key =>
-                                    this.state.account.pgp.addPublicPGPKeys(key)
-                                );
-                                this.state.account.pgp.on('publicKeyAdded', (key) => {
-                                    keyStorage.add(key);
-                                });
+                                this.listenForPublicKeys();
                                 this.enableMessaging();
                             });
                         });

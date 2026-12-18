@@ -134,6 +134,8 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
             addressbookStorage.set('operationQueue', serialized);
         };
 
+        const ab = connection?.addressbook;
+
         useEffect(() => {
             DEBUG('Addressbook updated:', addressbook.contacts.size);
         }, [addressbook]);
@@ -243,24 +245,23 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
         refreshRef.current = addressbookDataUpdated;
 
         useEffect(() => {
-            const ab = connection?.addressbook;
             if (!ab) return;
             const detach = avatars.attach(ab);
             avatars.load().then(() => refreshRef.current());
             return detach;
-        }, [connection, avatars]);
+        }, [ab, avatars]);
 
         useEffect(() => { hasServerLoad.current = false; }, [connection]);
 
         useEffect(() => {
-            if (!connection || !connection.addressbook) return;
+            if (!ab) return;
             return installContactPayloadFilter(connection.addressbook, () => rulesRef.current, {
                 stamp: { deviceId: getDeviceId, agent: () => originAgentRef.current || 'Blink Desktop' }
             });
-        }, [connection, getDeviceId]);
+        }, [ab, getDeviceId]);
 
         useEffect(() => {
-            if (!connection || !connection.addressbook) return;
+            if (!ab) return;
 
             const onDataLoaded = () => {
                 if (!hasServerLoad.current) {
@@ -269,21 +270,21 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
                 }
                 addressbookDataUpdated();
             };
-            connection.addressbook.on('dataLoaded', onDataLoaded);
-            connection.addressbook.on('dataCacheLoaded', addressbookDataUpdated);
-            connection.addressbook.on('dataUpdated', addressbookDataUpdated);
-            connection.addressbook.on('dataDeleted', addressbookDataUpdated);
-            connection.addressbook.on('dataUpdateFailed', addressbookUpdateFailed);
+            ab.on('dataLoaded', onDataLoaded);
+            ab.on('dataCacheLoaded', addressbookDataUpdated);
+            ab.on('dataUpdated', addressbookDataUpdated);
+            ab.on('dataDeleted', addressbookDataUpdated);
+            ab.on('dataUpdateFailed', addressbookUpdateFailed);
 
             return () => {
-                connection.addressbook.off('dataLoaded', onDataLoaded);
-                connection.addressbook.off('dataCacheLoaded', addressbookDataUpdated);
-                connection.addressbook.off('dataUpdated', addressbookDataUpdated);
-                connection.addressbook.off('dataUpdateFailed', addressbookUpdateFailed);
-                connection.addressbook.off('dataDeleted', addressbookDataUpdated);
+                ab.off('dataLoaded', onDataLoaded);
+                ab.off('dataCacheLoaded', addressbookDataUpdated);
+                ab.off('dataUpdated', addressbookDataUpdated);
+                ab.off('dataUpdateFailed', addressbookUpdateFailed);
+                ab.off('dataDeleted', addressbookDataUpdated);
                 if (debounceTimer.current) clearTimeout(debounceTimer.current); // missing
             };
-        }, [connection, addressbookDataLoaded, addressbookDataUpdated, addressbookUpdateFailed, addressbookDataDeleted]);
+        }, [ab, addressbookDataLoaded, addressbookDataUpdated, addressbookUpdateFailed, addressbookDataDeleted]);
 
         const appliedRules = useRef(rules);
         useEffect(() => {
@@ -293,14 +294,14 @@ const AddressBookProvider = forwardRef<AddressbookRef, AddressBookProviderProps>
         }, [rules, addressbookDataUpdated]);
 
         useEffect(() => {
-            if (!connection || !connection.addressbook || !account) return;
+            if (!ab) return;
             const handle = startAddressbookNotifications(connection, account, { deviceId: getDeviceId });
             notifierRef.current = handle.notifier;
             return () => {
                 handle.stop();
                 notifierRef.current = null;
             };
-        }, [connection, account, getDeviceId]);
+        }, [ab, connection, account, getDeviceId]);
 
         const setContactGroups = useCallback((contactId: string, keys: string[], names: string[] = []): Promise<void> => {
             const ab = connection?.addressbook;

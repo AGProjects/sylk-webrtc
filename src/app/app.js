@@ -299,6 +299,10 @@ class Blink extends React.Component {
         return this.__notificationCenter;
     }
 
+    get originAgent() {
+        return `Blink ${this.shouldUseHashRouting ? 'Desktop' : 'Web'} PACKAGE_VERSION`;
+    }
+
     componentDidMount() {
         if (this.redirectTo) {
             window.location.replace(this.redirectTo);
@@ -778,7 +782,7 @@ class Blink extends React.Component {
         const connection = sylkrtc.createConnection({
             server: config.wsServer,
             userAgent: {
-                name: `Blink ${this.shouldUseHashRouting ? 'Desktop' : 'Web'}`,
+                name: this.originAgent,
                 version: 'PACKAGE_VERSION'
             }
         });

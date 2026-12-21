@@ -28,7 +28,22 @@ const configOptions = {
     },
     showGuestCompleteScreen: true,
     downloadUrl: 'https://ag-projects.com/endpoints',
-    pstn: {rules: {replacePlus: '00'}}
+    pstn: {rules: {replacePlus: '00'}},
+    testNumbers: [
+        {
+            uri: `4444@${defaultDomain}`,
+            name: 'Test microphone'
+        },
+        {
+            uri: `3333@${defaultDomain}`,
+            name: 'Test video'
+        },
+        {
+            uri: `support@${defaultDomain}`,
+            name: 'Blink support',
+            tags: ['support']
+        }
+    ]
 };
 
 const config = Object.assign({}, configOptions);

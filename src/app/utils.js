@@ -312,6 +312,11 @@ function setCallCapture(call, stereo, prefs = {}) {
         });
 }
 
+function uniqueById(messages) {
+    return [...new Map(messages.map(m => [m.id, m])).values()]
+        .sort((a, b) => a.timestamp - b.timestamp);
+}
+
 exports.copyToClipboard = copyToClipboard;
 exports.normalizeUri = normalizeUri;
 exports.isPhoneNumber = isPhoneNumber;
@@ -340,3 +345,4 @@ exports.buildAbuseReport = abuseReport.buildAbuseReport;
 exports.getSupportUri = abuseReport.getSupportUri;
 exports.canReportUri = abuseReport.canReportUri;
 exports.ABUSE_REASONS = abuseReport.ABUSE_REASONS;
+exports.uniqueById = uniqueById;

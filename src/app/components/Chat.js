@@ -648,9 +648,8 @@ const Chat = (props) => {
         const uniqueUris = [...new Set(contact?.uris?.map(u => u.uri))];
         const allMsgs = uniqueUris.flatMap(uri => messages[uri] || []);
         const filtered = allMsgs.filter(msg => utils.isDisplayable(msg) && msg.contentType !== 'application/sylk-location-sharing');
-        filtered.sort((a, b) => a.timestamp - b.timestamp);
 
-        return filtered;
+        return utils.uniqueById(filtered);
     }, [messages, selectedAudioMessage, lookup])
 
     const handleFiles = (e) => {
@@ -809,11 +808,7 @@ const Chat = (props) => {
 
         const uniqueUris = [...new Set(selectedContact?.uris?.map(u => u.uri))];
         const allMsgs = uniqueUris.flatMap(uri => messages[uri] || []);
-        const filtered = allMsgs.filter(utils.isDisplayable);
-
-        filtered.sort((a, b) => a.timestamp - b.timestamp);
-
-        return filtered;
+        return utils.uniqueById(allMsgs.filter(utils.isDisplayable));
     }, [messages, selectedContact]);
 
     const hasMore = React.useCallback(

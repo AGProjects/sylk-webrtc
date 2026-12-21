@@ -45,6 +45,7 @@ const messageStorage = require('../../messageStorage');
 const { useAddressbook } = require('../../AddressbookProvider');
 const ContactDetails = require('./ContactDetails').default;
 const AvatarPicker = require('./AvatarPicker').default;
+const utils  = require('../../utils');
 
 
 const DEBUG = debug('blinkrtc:InfoPanel');
@@ -392,7 +393,7 @@ const InfoPanel = ({
         let newVoiceMessages = [];
         let newFiles = [];
 
-        messages.filter((message) => {
+        utils.uniqueById(messages).filter((message) => {
             return message.contentType === 'application/sylk-file-transfer' && message.json.filetype;
         }).reverse().map((message) => {
             let file = message.json;

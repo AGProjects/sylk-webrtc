@@ -481,20 +481,15 @@ const Chat = (props) => {
                 ingestLocationSharing(message, message.receiver, 'outgoing');
                 return;
             }
-            if (message.contentType === 'application/sylk-message-metadata') {
-                if (message.jsonError || !message.json || !message.json.messageId) return;
+            if (message.contentType === 'application/sylk-message-metadata'
+                || message.contentType === 'text/pgp-private-key'
+                || !utils.isDisplayable(message)) {
                 return;
             }
-            if (message.contentType === 'text/pgp-private-key') {
-                return;
-            }
-            if (!utils.isDisplayable(message)) return;
-            const oldMessages = Object.assign({}, messagesRef.current);
-            if (!oldMessages[message.receiver]) {
-                oldMessages[message.receiver] = [];
-            }
+
             enrichWithMetadata(message).then(enriched => {
-                oldMessages[message.receiver].push(enriched);
+                const oldMessages = Object.assign({}, messagesRef.current);
+                oldMessages[message.receiver] = utils.uniqueById([...(oldMessages[message.receiver] || []), enriched]);
                 setMessages(oldMessages);
             });
         };
@@ -505,13 +500,7 @@ const Chat = (props) => {
                 || !utils.isDisplayable(message)) return;
 
             const oldMessages = Object.assign({}, messagesRef.current);
-            const key = message.receiver;
-            const list = (oldMessages[key] || []).slice();
-            if (list.some(m => m.id === message.id)) return;
-
-            list.push(message);
-            list.sort((a, b) => a.timestamp - b.timestamp);
-            oldMessages[key] = list;
+            oldMessages[message.receiver] = utils.uniqueById([...(oldMessages[message.receiver] || []), message]);
             setMessages(oldMessages);
         };
 

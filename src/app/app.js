@@ -2019,7 +2019,7 @@ class Blink extends React.Component {
         }
         const notifiable = sylkLocationSharing.isLocationSharing(message.contentType)
             ? this._locationSharingNotifiable(message)
-            : (message.contentType !== 'application/sylk-message-metadata');
+            : (message.contentType !== 'application/sylk-message-metadata' && message.contentType !== 'application/blink-call-detail-record');
         const path = this.router.current.getPath();
         if (path !== '/chat') {
             if (this.state.currentCall === null) {

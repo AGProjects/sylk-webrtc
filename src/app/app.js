@@ -43,6 +43,7 @@ const { default: ScreenShareRequestModal } = require('./components/ScreenShareRe
 const ShortcutsModal = require('./components/ShortcutsModal');
 const EncryptionModal = require('./components/EncryptionModal');
 const ImportModal = require('./components/ImportModal');
+const ReportAbuseModal = require('./components/ReportAbuseModal').default;
 const NewDeviceModal = require('./components/NewDeviceModal');
 const LogoutModal = require('./components/LogoutModal');
 const ParticipantAudioManager = require('./components/ParticipantAudioManager');
@@ -129,6 +130,8 @@ class Blink extends React.Component {
             domain: null,
             callStereo: false,
             failureReason: null,
+            showReportAbuse: false,
+            reportContext: {},
             // Incoming "please share your screen" prompt. callId pins it
             // to the call it arrived on, so an answer can never be sent
             // on a different call the user has since started.
@@ -229,6 +232,9 @@ class Blink extends React.Component {
             'onConfigReady',
             'switchConferenceStereo',
             'callStereoChanged',
+            'openReportAbuse',
+            'closeReportAbuse',
+            'sendAbuseReport',
             'publicKeyAdded'
         ].forEach((name) => {
             this[name] = this[name].bind(this);
@@ -2564,6 +2570,45 @@ class Blink extends React.Component {
         return this.savedConferenceState;
     };
 
+    openReportAbuse(context = {}) {
+        this.setState({ showReportAbuse: true, reportContext: context });
+    }
+
+    closeReportAbuse() {
+        this.setState({ showReportAbuse: false });
+    }
+
+    sendAbuseReport(content, details) {
+        const supportUri = utils.getSupportUri(config);
+        if (!supportUri || !this.state.account) {
+            this._notificationCenter.postAbuseReportFailed();
+            return;
+        }
+
+        const extraDetails  = {
+            originAgent : this.originAgent,
+            originDeviceId : this.state.originDeviceId
+        };
+
+        const body = utils.buildAbuseReport(content, details, extraDetails);
+
+        const message = this.state.account.sendMessage(
+            supportUri,
+            body,
+            'text/plain',
+            {},
+            (error) => {
+                if (error) {
+                    DEBUG('Could not send abuse report', error);
+                    this._notificationCenter.postAbuseReportFailed();
+                } else {
+                    this._notificationCenter.postAbuseReportSent();
+                }
+            }
+        );
+        this.forceUpdate();
+    }
+
     render() {
         if (this.redirectTo !== null) {
             return null;
@@ -2716,6 +2761,14 @@ class Blink extends React.Component {
                             </TransitionGroup>
                             {incomingWindow}
 
+                            <ReportAbuseModal
+                                show={this.state.showReportAbuse}
+                                close={this.closeReportAbuse}
+                                onConfirm={this.sendAbuseReport}
+                                sipCallId={this.state.reportContext.sipCallId}
+                                reportedUser={this.state.reportContext.reportedUser}
+                                roomId={this.state.reportContext.roomId}
+                            />
                             <PreferencesModal  show={this.state.showPreferencesModal} close={()=> this.setState({showPreferencesModal: false})}/>
                             <Locations hash={this.shouldUseHashRouting} ref={this.router} onBeforeNavigation={this.checkRoute}>
                                 <Location path="/" handler={this.main} />
@@ -2842,6 +2895,7 @@ class Blink extends React.Component {
                 notificationCenter={this.notificationCenter}
                 storageLoadEmpty={this.state.storageLoadEmpty}
                 noConnection={this.state.connection.state !== 'ready'}
+                onReportAbuse={this.openReportAbuse}
             />
         );
     }
@@ -2896,6 +2950,7 @@ class Blink extends React.Component {
                     serverHistory={this.state.serverHistory}
                     noConnection={this.state.connection.state !== 'ready'}
                     stereoEnabled={Boolean(this.preferencesRef.current?.getPreferences()?.enableStereo)}
+                    onReportAbuse={this.openReportAbuse}
                 />
             </div>
         );

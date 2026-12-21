@@ -372,6 +372,11 @@ class ReadyBox extends React.Component {
                                                     startAudioCall={this.handleAudioCall}
                                                     startChat={this.handleChat}
                                                     noConnection={this.props.noConnection}
+                                                    onReportAbuse={
+                                                        utils.canReportUri(historyItem.remoteParty, this.props.account.id, config)
+                                                            ? this.props.onReportAbuse
+                                                            : undefined
+                                                    }
                                                 />
                                             </div>
                                         )}
@@ -380,7 +385,11 @@ class ReadyBox extends React.Component {
                             )
                             )}
                         </HistoryTileBox>
-                        <FooterBox />
+                        <FooterBox
+                            onReportAbuse={
+                                    this.props.onReportAbuse
+                            }
+                        />
                     </div>
                 </div>
                 <ConferenceModal
@@ -419,7 +428,8 @@ ReadyBox.propTypes = {
     history: PropTypes.array,
     serverHistory: PropTypes.array,
     noConnection: PropTypes.bool,
-    stereoEnabled: PropTypes.bool
+    stereoEnabled: PropTypes.bool,
+    onReportAbuse: PropTypes.func
 };
 
 

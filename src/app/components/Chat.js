@@ -999,6 +999,7 @@ const Chat = (props) => {
             onContactError={setContactHasError}
             notificationCenter={notificationCenter}
             removeChat={removeChatWrapper}
+            onReportAbuse={props.onReportAbuse}
         />
     );
 
@@ -1277,7 +1278,8 @@ Chat.propTypes = {
     hideCallButtons: PropTypes.bool,
     notificationCenter: PropTypes.func.isRequired,
     storageLoadEmpty: PropTypes.bool,
-    noConnection: PropTypes.bool
+    noConnection: PropTypes.bool,
+    onReportAbuse: PropTypes.func
 };
 
 

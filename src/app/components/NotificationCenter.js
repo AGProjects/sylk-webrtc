@@ -334,6 +334,26 @@ class NotificationCenter extends React.Component {
         });
     }
 
+    postAbuseReportSent() {
+        return this.refs.notificationSystem.addNotification({
+            title: 'Report sent',
+            message: 'Your report has been sent to support.',
+            autoDismiss: 8,
+            level: 'success',
+            position: 'bc'
+        });
+    }
+
+    postAbuseReportFailed() {
+        return this.refs.notificationSystem.addNotification({
+            title: 'Report not sent',
+            message: 'Your report could not be sent. Please try again later.',
+            autoDismiss: 10,
+            level: 'error',
+            position: 'bc'
+        });
+    }
+
     render() {
         const style = {
             Containers: {

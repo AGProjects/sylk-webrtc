@@ -15,6 +15,7 @@ const { makeStyles } = require('@material-ui/core/styles');
 const {
     Box,
     CircularProgress,
+    Divider,
     IconButton,
     ImageList,
     ImageListItem,
@@ -22,10 +23,14 @@ const {
     ListItem,
     ListItemText,
     ListItemIcon,
+    Menu,
+    MenuItem,
     Paper,
     Typography,
     useMediaQuery
 } = require('@material-ui/core');
+const {Button} = require('../../MaterialUIAsBootstrap');
+
 const {
     PlayArrowRounded,
     DescriptionOutlined: FileIcon
@@ -45,6 +50,7 @@ const messageStorage = require('../../messageStorage');
 const { useAddressbook } = require('../../AddressbookProvider');
 const ContactDetails = require('./ContactDetails').default;
 const AvatarPicker = require('./AvatarPicker').default;
+const { useConfig } = require('../../ConfigProvider');
 const utils  = require('../../utils');
 
 
@@ -150,6 +156,10 @@ const styleSheet = makeStyles((theme) => ({
             outlineOffset: '-2px',
             boxShadow: 'inset 0px 3px 5px 0px rgba(0,0,0,.125)'
         }
+    },
+    menuItem: {
+        fontSize: '14px',
+        fontFamily: 'inherit'
     }
 }));
 
@@ -166,7 +176,8 @@ const InfoPanel = ({
     saveContactRef,
     onContactError,
     notificationCenter,
-    removeChat
+    removeChat,
+    onReportAbuse
 }) => {
     const classes = styleSheet();
 
@@ -184,7 +195,7 @@ const InfoPanel = ({
     const [image, setImage] = useState('');
     const [messages, setMessages] = useState(startMessages);
     const [message, setMessage] = useState({});
-
+    const [menuAnchor, setMenuAnchor] = useState(null);
     const [panel, width, height] = useResize();
     const { ref, inView, entry } = useInView({
         threshold: 0
@@ -194,6 +205,7 @@ const InfoPanel = ({
     const oldImages = usePrevious(images || []);
     const oldVoiceMessages = usePrevious(voiceMessages || []);
     const oldFiles = usePrevious(files || []);
+    const config = useConfig();
 
     const handleChange = (event, newValue) => {
         setValue(newValue);
@@ -508,6 +520,14 @@ const InfoPanel = ({
         }
     }, [inView, loadMore]);
 
+    const reportUri = selectedContact.defaultUri.uri.toLowerCase();
+
+    const canReport = Boolean(onReportAbuse)
+        && utils.canReportUri(reportUri, account.id, config)
+
+    const showDebugId = debug.enabled('blinkrtc:*');
+    const showMenu = !editContact && (canReport || showDebugId);
+
     return (
         <div
             className="drawer-chat"
@@ -518,9 +538,63 @@ const InfoPanel = ({
                 maxWidth: '806px',
                 overflow: 'visible',
                 flex: 1,
-                width: '100%'
+                width: '100%',
+                position: 'relative'
             }}
         >
+            {!editContact &&
+                <React.Fragment>
+                    <IconButton
+                        size="small"
+                        title="More"
+                        onClick={(e) => setMenuAnchor(e.currentTarget)}
+                        style={{
+                            position: 'absolute',
+                            top: 0,
+                            right: 8,
+                            zIndex: 1,
+                            color: '#999'
+                        }}
+                    >
+                        <i className="fa fa-ellipsis-h" style={{ fontSize: 16 }}></i>
+                    </IconButton>
+                    {showMenu &&
+                    <Menu
+                        anchorEl={menuAnchor}
+                        open={Boolean(menuAnchor)}
+                        onClose={() => setMenuAnchor(null)}
+                        getContentAnchorEl={null}
+                        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+                    >
+                    {showDebugId &&
+                        <MenuItem
+                            disabled
+                            className={classes.fixFont}
+                            style={{ color: '#777', opacity: 1 }}
+                        >
+                            {selectedContact.id}
+                        </MenuItem>
+                    }
+                        {showDebugId && canReport && <Divider />}
+                        {canReport &&
+                            <MenuItem
+                                className={classes.menuItem}
+                                style={{ color: '#a94442' }}
+                                onClick={() => {
+                                    setMenuAnchor(null);
+                                    onReportAbuse({ reportedUser: selectedContact });
+                                }}
+                            >
+                                <ListItemIcon style={{ minWidth: '18px', marginRight: '8px', color: '#a94442' }}>
+                                    <i className="fa fa-flag fa-fw"></i>
+                                </ListItemIcon>
+                                Report abuse
+                            </MenuItem>}
+                    </Menu>
+                    }
+                </React.Fragment>
+            }
             <ImagePreviewModal
                 show={showModal}
                 close={() => setShowModal(false)}
@@ -633,7 +707,8 @@ InfoPanel.propTypes = {
     notificationCenter: PropTypes.func.isRequired,
     onContactError: PropTypes.func.isRequired,
     setEdit: PropTypes.func.isRequired,
-    saveContactRef: PropTypes.object.isRequired
+    saveContactRef: PropTypes.object.isRequired,
+    onReportAbuse: PropTypes.func
 };
 
 

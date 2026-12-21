@@ -114,10 +114,10 @@ class ReadyBox extends React.Component {
     }
 
     componentWillUnmount() {
+        this.unmounted = true;
         this.observer.unobserve(this.stickyTopRef.current);
         window.removeEventListener('resize', this.handleResize);
         clearInterval(this.placeholderTimer);
-        clearTimeout(this.hintsTimer);
     }
 
     getTargetUri() {
@@ -278,13 +278,10 @@ class ReadyBox extends React.Component {
 
         const history = uniqueMixedArray(combinedHistory, contactObjectSet);
 
-        const hasServerHistory = this.props.serverHistory.length > 0;
-
         const localHistoryItems = (this.props.history || [])
         .filter(uri => typeof uri === 'string')
         .slice(0, 9)
         .map(uri => {
-            const contact = this.context.lookup(uri);
             return {
                 remoteParty: uri,
                 displayName: '',
@@ -304,7 +301,6 @@ class ReadyBox extends React.Component {
         const testTargets = getTestTargets();
         const placeholders = getPlaceholders(defaultDomain, testTargets);
         const placeholder = placeholders[this.state.placeholderIdx % placeholders.length];
-        const enabled = storage.get(`${this.props.account}_showHint`);
         const showHints = !this.state.hintsDismissed && testTargets.length > 0;
 
         return (

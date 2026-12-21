@@ -499,6 +499,22 @@ const Chat = (props) => {
             });
         };
 
+        const sendingMessage = (message) => {
+            if (message.contentType === 'application/sylk-message-metadata'
+                || sylkLocationSharing.isLocationSharing(message.contentType)
+                || !utils.isDisplayable(message)) return;
+
+            const oldMessages = Object.assign({}, messagesRef.current);
+            const key = message.receiver;
+            const list = (oldMessages[key] || []).slice();
+            if (list.some(m => m.id === message.id)) return;
+
+            list.push(message);
+            list.sort((a, b) => a.timestamp - b.timestamp);
+            oldMessages[key] = list;
+            setMessages(oldMessages);
+        };
+
         const removeMessage = (message) => {
             const oldMessages = Object.assign({}, messagesRef.current);
             let key = message.receiver;
@@ -569,6 +585,7 @@ const Chat = (props) => {
         props.account.on('outgoingMessage', outgoingMessage);
         props.account.on('removeMessage', removeMessage);
         props.account.on('removeConversation', removeConversation);
+        props.account.on('sendingMessage', sendingMessage);
 
         componentJustMounted.current = false;
         return () => {
@@ -584,6 +601,7 @@ const Chat = (props) => {
                 props.account.removeListener('outgoingMessage', outgoingMessage);
                 props.account.removeListener('removeMessage', removeMessage);
                 props.account.removeListener('removeConversation', removeConversation);
+                props.account.removeListener('sendingMessage', sendingMessage);
             }
         }
     }, [props.account, props.oldMessages, isElectron]);

@@ -542,7 +542,7 @@ class Blink extends React.Component {
         if (newState === 'failed') {
             if (path === '/login') {
                 let reason = data.reason;
-                if (reason.match(/904/)) {
+                if (reason.match(/904/) || reason.match(/401/) || reason.match(/408/)) {
                     // Sofia SIP: WAT
                     reason = 'Wrong account or password';
                 } else {

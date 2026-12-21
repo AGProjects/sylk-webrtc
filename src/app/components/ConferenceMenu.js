@@ -36,6 +36,7 @@ const ConferenceMenu = (props) => {
         props.toggleDevices();
         props.close(event);
     };
+
     const handleStereo = (event) => {
         props.close(event);
         if (props.stereo) {
@@ -44,10 +45,12 @@ const ConferenceMenu = (props) => {
             setConfirmStereo(true);
         }
     };
+
     const startStereo = () => {
         setConfirmStereo(false);
         props.switchStereo();
     };
+
     return (
         <div>
             <Menu

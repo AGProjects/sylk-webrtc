@@ -178,7 +178,6 @@ const ContactDetails = forwardRef<{ save: () => Promise<boolean> }, ContactDetai
                     setShowDeleteModel(false);
                 })
         };
-
         return (
             <React.Fragment>
                 {error && error.id === contact.id &&

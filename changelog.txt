@@ -1,3 +1,33 @@
+Version 4.3.0 Tue Dec 22 2026 10:00:00
+
+  * Added stereo call support, with stereo switch modal and status component
+  * Added option to set stereo calls for a contact
+  * Added switching back to mono in conferences
+  * Added contact abuse reporting, with report modal and utils
+  * Added checks for supported message content types
+  * Added call hints with fade and delay, shown until hidden by the user
+  * Added help text and test numbers
+  * Show messages sent outside Chat in the conversation
+  * Unified message visibility and unread message counting
+  * Store and display only supported message content types
+  * Skip CDR messages for new message system notifications
+  * Use history URIs as cards if server history is not configured
+  * Allow duration and date to be optional in history cards
+  * Handle 401, 408 and 904 registration error codes
+  * Attach to the conference bridge audio if present
+  * Don't attach SIP participants
+  * Prevent duplicate account sign-ins across browser tabs
+  * Prevent duplicate message and key listeners
+  * Prevent caching of server config
+  * Increased size of failure reason
+  * Fixed duplicate outgoing messages in Chat and improved duplicate handling
+  * Fixed getting address book after failed login and reconnections
+  * Fixed displaying reason when guest call fails
+  * Fixed matching conferences in history cards
+  * Fixed attaching to the bridge when there is no audio stream
+  * Fixed missing variable, prop type, quotes and duplicate import
+  * Updated dependencies: sylkrtc.js
+
 Version 4.2.1 Mon Nov  13 2026 12:00:00
 
   * Updated email text for link sharing

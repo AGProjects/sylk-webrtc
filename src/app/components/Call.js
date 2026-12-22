@@ -60,10 +60,10 @@ class Call extends React.Component {
         call.removeListener('mediaUpdated', this.onMediaUpdated);
         call.removeListener('updateRequest', this.onUpdateRequest);
         call.removeListener('updateFailed', this.onUpdateFailed);
+        call.removeListener('stereoChanged', this.onStereoChanged);
         call.on('mediaUpdated', this.onMediaUpdated);
         call.on('updateRequest', this.onUpdateRequest);
         call.on('updateFailed', this.onUpdateFailed);
-        call.removeListener('stereoChanged', this.onStereoChanged);
         call.on('stereoChanged', this.onStereoChanged);
     }
 
@@ -153,6 +153,13 @@ class Call extends React.Component {
             setCallCapture(call, stereo, this.props.getPreferences())
                 .catch((e) => DEBUG('Switching the microphone failed: %o', e));
         }
+        if (this._requestedStereo && !stereo) {
+            this.props.notificationCenter().postStereoNotification(
+                'Stereo unavailable',
+                'The other participant does not support stereo audio. The call will continue in mono.'
+            );
+        }
+        this._requestedStereo = stereo;
         if (this.props.onStereoChanged) {
             this.props.onStereoChanged(stereo);
         }
@@ -181,9 +188,16 @@ class Call extends React.Component {
                 call.setStereo(enabled);
             } catch (e) {
                 DEBUG('setStereo failed: %o', e);
+                this._requestedStereo = Boolean(call.stereo);
+                this.props.notificationCenter().postStereoNotification(
+                    'Stereo switch failed',
+                    `Could not switch to ${enabled ? 'stereo' : 'mono'}.`,
+                    'warning'
+                );
             }
         };
         if (enabled) {
+            this._requestedStereo = true;
             run();      // the capture follows when the answer is in (onStereoChanged)
         } else {
             // mono: restore the microphone first, then renegotiate
@@ -284,7 +298,7 @@ class Call extends React.Component {
             stream.getTracks().forEach((t) => t.stop());
             this.forceUpdate();
         } else {
-             const newTrack = stream.getVideoTracks()[0].clone();
+            const newTrack = stream.getVideoTracks()[0].clone();
             call.replaceTrack(existingVideoTrack, newTrack, false, () => {
                 this.forceUpdate();
             });

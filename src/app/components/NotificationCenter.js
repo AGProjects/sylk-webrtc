@@ -354,6 +354,16 @@ class NotificationCenter extends React.Component {
         });
     }
 
+    postStereoNotification(title, message, level = 'info') {
+        return this.refs.notificationSystem.addNotification({
+            title,
+            message,
+            autoDismiss: 8,
+            level,
+            position: 'bc'
+        });
+    }
+
     render() {
         const style = {
             Containers: {

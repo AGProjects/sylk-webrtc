@@ -381,7 +381,6 @@ class VideoBox extends React.Component {
         } else if (hasVideo === null && audioData?.inbound[0]) {
             hasVideo = false;
         }
-
         if (hasVideo !== this.state.hasVideo && !hasVideo) {
             clearTimeout(this.overlayTimer);
             this.setState({ callOverlayVisible: true });

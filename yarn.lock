@@ -6899,9 +6899,9 @@ react-dom@^16.14.0:
     scheduler "^0.19.1"
 
 react-easy-crop@^6.2.4:
-  version "6.2.4"
-  resolved "https://registry.yarnpkg.com/react-easy-crop/-/react-easy-crop-6.2.4.tgz#749f239ef6563964b60d9a56a09d22b196095a80"
-  integrity sha512-OWdnFYctzUNlekjob+bQfloG9wyhIBkkmeISnM5XVE4Byqn0jmVxDF7oz85ovUF+EIPQyj0yAHbBEFtnxwGv4g==
+  version "6.2.5"
+  resolved "https://registry.yarnpkg.com/react-easy-crop/-/react-easy-crop-6.2.5.tgz#a822fbdafabc1f0dd64897bd570c0117383d6d7f"
+  integrity sha512-NoJ+mtq7vNu6b77VDT1g4D3GXrhp5N4zKR0r63yUbQzbUkr6/aPibFXAOEzxZcHfUB2/R4KwxOU8g3eB7hnKjQ==
   dependencies:
     normalize-wheel "^1.0.1"
 

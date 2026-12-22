@@ -24,7 +24,7 @@
 
     button.active {
         padding-top: 6 + (variables.$navbar-height - 31 - functions.zero(variables.$navbar-height - 38)) * 0.5; // 40 -> 7/2, 50 -> 7/2
-        padding-bottom: 4 + (variables.$navbar-height - 31 - functions.zero(variables.$navbar-height - 38)) * 0.5; // 40 -> 7/2, 50 -> 7/2
+        padding-bottom: 6.5 + (variables.$navbar-height - 31 - functions.zero(variables.$navbar-height - 38)) * 0.5; // 40 -> 7/2, 50 -> 7/2
         margin-top: -(variables.$navbar-height - 31 - functions.zero(variables.$navbar-height - 38)) * 0.5; // 40 -> 7/2, 50 -> 7/2
         color: #fff;
         background-color: rgb(8, 8, 8);
@@ -46,6 +46,8 @@
 }
 
 .navbar-brand {
+    position: relative;
+    top: -1px;
     height: variables.$navbar-height;
     padding: (variables.$navbar-height - 20) * 0.5 15px;
     padding-left: 0;

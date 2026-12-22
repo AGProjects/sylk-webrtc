@@ -418,7 +418,9 @@ Call.propTypes = {
     propagateKeyPress: PropTypes.bool,
     remoteAudio: PropTypes.object,
     stereo: PropTypes.bool,
-    stereoEnabled: PropTypes.bool
+    stereoEnabled: PropTypes.bool,
+    getPreferences: PropTypes.func,
+    onStereoChanged: PropTypes.func
 };
 
 

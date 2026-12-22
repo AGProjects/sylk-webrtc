@@ -801,6 +801,9 @@ class VideoBox extends React.Component {
         const unreadCallMessages = this.props.unreadMessages && this.props.unreadMessages.call || 0;
         const menuItems = [];
 
+        const outboundAudio = this.state.lastData?.audio?.outbound?.[0];
+        const usesOpus = /opus/i.test((outboundAudio && outboundAudio.mimeType) || '');
+
         if (this.state.callOverlayVisible) {
             const muteButtonIcons = clsx({
                 'fa': true,
@@ -878,7 +881,7 @@ class VideoBox extends React.Component {
                 Escalate to conference
             </MenuItem>)
 
-            if (this.props.switchStereo) {
+            if (this.props.switchStereo && (usesOpus || this.props.stereo)) {
                 menuItems.push(
                     <MenuItem key="stereo" style={{ fontSize: '14px', fontFamily: 'inherit' }}
                         onClick={() => { this.setState({ anchorEl: null }); this.props.switchStereo(); }}

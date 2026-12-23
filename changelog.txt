@@ -16,6 +16,7 @@ Version 4.3.0 Tue Dec 22 2026 10:00:00
   * Handle 401, 408 and 904 registration error codes
   * Attach to the conference bridge audio if present
   * Don't attach SIP participants
+  * Improved Navbar styling
   * Prevent duplicate account sign-ins across browser tabs
   * Prevent duplicate message and key listeners
   * Prevent caching of server config
@@ -26,7 +27,7 @@ Version 4.3.0 Tue Dec 22 2026 10:00:00
   * Fixed matching conferences in history cards
   * Fixed attaching to the bridge when there is no audio stream
   * Fixed missing variable, prop type, quotes and duplicate import
-  * Updated dependencies: sylkrtc.js
+  * Updated dependencies: sylkrtc.js, friendly-mimes and react-easy-crop
 
 Version 4.2.1 Mon Nov  13 2026 12:00:00
 

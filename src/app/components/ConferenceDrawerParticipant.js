@@ -73,12 +73,7 @@ const ConferenceDrawerParticipant = (props) => {
 
     if (stereo) {
         tag.unshift(
-            <i style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                verticalAlign: 'middle',
-                marginLeft: 4
-            }} key="stereo">
+            <i style={{ display: 'inline-flex', alignItems: 'center', verticalAlign: 'middle', marginLeft: 4 }} key="stereo">
                 {props.isLocal
                     ? <i className="fa fa-headphones" style={{ fontSize: 16 }} title="You are sending stereo" />
                     : <SpeakerGroup style={{ fontSize: 18 }} titleAccess="Sending stereo" />}
@@ -147,19 +142,9 @@ const ConferenceDrawerParticipant = (props) => {
                     <Media.Left>
                         <UserIcon identity={props.participant.identity} active={active} small={true} contact={contact} lookup={false}/>
                     </Media.Left>
-                    <Media.Body
-                        style={{ flex: '1 1 auto', width: 'auto', minWidth: 0, overflow: 'hidden' }}>
-                        <Media.Heading
-                            style={{ margin: 0, display: 'flex', alignItems: 'center' }}>
-                            <span
-                                style={{
-                                    flex: '0 1 auto',
-                                    minWidth: 0,
-                                    overflow: 'hidden',
-                                    textOverflow: 'ellipsis',
-                                    whiteSpace: 'nowrap'
-                                }}
-                            >
+                    <Media.Body style={{ flex: '1 1 auto', width: 'auto', minWidth: 0, overflow: 'hidden' }}>
+                        <Media.Heading style={{ margin: 0, display: 'flex', alignItems: 'center' }}>
+                            <span style={{ flex: '0 1 auto', minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap'}}>
                                 {displayName}</span>
                             {callQuality && <span style={{ flex: '0 0 auto', marginLeft: 6 }}>{callQuality}</span>}
                         </Media.Heading>

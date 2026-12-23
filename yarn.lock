@@ -8073,8 +8073,8 @@ svg-tags@^1.0.0:
   integrity sha512-ovssysQTa+luh7A5Weu3Rta6FJlFBBbInjOh722LIt6klpU2/HtdUbszju/G4devcvk8PGt7FCLv5wftu3THUA==
 
 sylkrtc@AGProjects/sylkrtc.js:
-  version "1.9.0"
-  resolved "https://codeload.github.com/AGProjects/sylkrtc.js/tar.gz/3bd451c1f9dc10f9c68618fc089ec5b74f6c3a5c"
+  version "1.9.1"
+  resolved "https://codeload.github.com/AGProjects/sylkrtc.js/tar.gz/1939ff33d510069401056507ec7c272db3db14ce"
   dependencies:
     blueimp-md5 "^2.19.0"
     bowser "^2.11.0"

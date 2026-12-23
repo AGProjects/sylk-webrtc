@@ -94,6 +94,7 @@ class Call extends React.Component {
             }
         }
         if (prevProps.currentCall !== this.props.currentCall) {
+            prevProps.currentCall?.removeListener('stateChanged', this.callStateChanged);
             this._detachUpgradeHandlers(prevProps.currentCall);
             this._attachUpgradeHandlers(this.props.currentCall);
         }
@@ -132,6 +133,7 @@ class Call extends React.Component {
         options.localStream = this.props.localMedia;
         options.stereo = this.props.stereo;
         let call = this.props.account.call(this.props.targetUri, options);
+        this._requestedStereo = Boolean(this.props.stereo);
         call.on('stateChanged', this.callStateChanged);
         this._attachUpgradeHandlers(call);
     }
@@ -196,8 +198,8 @@ class Call extends React.Component {
                 );
             }
         };
+        this._requestedStereo = enabled;
         if (enabled) {
-            this._requestedStereo = true;
             run();      // the capture follows when the answer is in (onStereoChanged)
         } else {
             // mono: restore the microphone first, then renegotiate

@@ -305,8 +305,12 @@ class Blink extends React.Component {
         return this.__notificationCenter;
     }
 
+    get appName() {
+       return `Blink ${this.shouldUseHashRouting ? 'Desktop' : 'Web'}`;
+    }
+
     get originAgent() {
-        return `Blink ${this.shouldUseHashRouting ? 'Desktop' : 'Web'} PACKAGE_VERSION`;
+        return `${this.appName} PACKAGE_VERSION`;
     }
 
     componentDidMount() {
@@ -788,7 +792,7 @@ class Blink extends React.Component {
         const connection = sylkrtc.createConnection({
             server: config.wsServer,
             userAgent: {
-                name: this.originAgent,
+                name: this.appName,
                 version: 'PACKAGE_VERSION'
             }
         });
@@ -2753,7 +2757,7 @@ class Blink extends React.Component {
                             account={this.state.account} ref={this.addressbookRef}
                             onContactRemoved={this.removeConversation}
                             onAddressbookReady={this.onAddressbookReady}
-                            originAgent={`Blink ${this.shouldUseHashRouting ? 'Desktop' : 'Web'} PACKAGE_VERSION`}
+                            originAgent={this.originAgent}
                             originDeviceId={this.state.originDeviceId}
                         >
                             <TransitionGroup>
